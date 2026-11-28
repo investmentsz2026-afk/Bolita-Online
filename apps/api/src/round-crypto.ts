@@ -81,12 +81,22 @@ export function generateRoundSecretMaterial(
   };
 }
 
-function deriveAesKeyFromEnv(): Buffer {
+function getCandidateAesKeys(): Buffer[] {
   loadWorkspaceEnv();
-  const rawKey =
-    process.env.ROUND_SECRET_ENCRYPTION_KEY?.trim() ||
-    'bolita_round_secret_encryption_master_key_default_2026';
-  return crypto.createHash('sha256').update(rawKey, 'utf8').digest();
+  const rawCandidateStrings = [
+    process.env.ROUND_SECRET_ENCRYPTION_KEY?.trim(),
+    'bolita_round_secret_encryption_master_key_default_2026',
+    'bolita_online_round_encryption_master_key_external_to_db_2026_secure_998877',
+  ].filter(Boolean) as string[];
+
+  const unique = Array.from(new Set(rawCandidateStrings));
+  return unique.map((k) =>
+    crypto.createHash('sha256').update(k, 'utf8').digest(),
+  );
+}
+
+function deriveAesKeyFromEnv(): Buffer {
+  return getCandidateAesKeys()[0];
 }
 
 export function encryptRoundSecretMaterial(payload: {
@@ -136,19 +146,37 @@ export function decryptAndVerifyRoundSecretMaterial(params: {
   secretHex: string;
   recomputedHash: string;
 } {
-  const key = deriveAesKeyFromEnv();
+  const candidateKeys = getCandidateAesKeys();
   const iv = Buffer.from(params.encryptionIv, 'hex');
   const tag = Buffer.from(params.encryptionTag, 'hex');
   const ciphertext = Buffer.from(params.encryptedPayload, 'hex');
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAAD(Buffer.from(params.roundPublicCode.toUpperCase(), 'utf8'));
-  decipher.setAuthTag(tag);
+  let lastError: Error | null = null;
+  let decryptedStr: string | null = null;
 
-  const decryptedStr = Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]).toString('utf8');
+  for (const key of candidateKeys) {
+    try {
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAAD(Buffer.from(params.roundPublicCode.toUpperCase(), 'utf8'));
+      decipher.setAuthTag(tag);
+      decryptedStr = Buffer.concat([
+        decipher.update(ciphertext),
+        decipher.final(),
+      ]).toString('utf8');
+      if (decryptedStr) break;
+    } catch (err: any) {
+      lastError = err;
+    }
+  }
+
+  if (!decryptedStr) {
+    throw (
+      lastError ||
+      new Error(
+        'INCIDENCIA CRIPTOGRÁFICA: No se pudo descifrar el material secreto de la ronda.',
+      )
+    );
+  }
 
   const parsed = JSON.parse(decryptedStr);
   const formatVersion = String(parsed.v);

@@ -206,7 +206,7 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
             <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-2">
               <div>
                 <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
-                  Huella original publicada al abrir
+                  Código o Huella original publicada antes del sorteo
                 </span>
                 <span
                   data-testid="verifier-expected-hash"
@@ -217,7 +217,7 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
               </div>
               <div className="border-t border-ivory-border pt-1.5">
                 <span className="block text-[10px] font-extrabold uppercase text-forest">
-                  Huella SHA-256 recalculada en tu navegador
+                  Código SHA-256 recalculado en tu navegador
                 </span>
                 <span
                   data-testid="verifier-recomputed-hash"
@@ -226,6 +226,27 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
                   {result.recomputedHash}
                 </span>
               </div>
+            </div>
+
+            {/* Comprobación externa en internet */}
+            <div className="rounded-2xl border border-dashed border-ivory-border bg-ivory p-3 space-y-2 text-[11px]">
+              <div className="flex items-center gap-1.5 font-extrabold text-petrol">
+                <ShieldCheck className="h-4 w-4 text-forest" />
+                <span>Comprobación 100% independiente en internet:</span>
+              </div>
+              <p className="text-petrol-muted leading-relaxed">
+                Puedes copiar este texto y pegarlo en cualquier calculadora gratuita de SHA-256 en internet (como <em>sha256online.com</em>). Verás por tu cuenta que genera exactamente el mismo código publicado.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  copyText(result.preimage, 'Texto para calculadora externa')
+                }
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-mint-border bg-mint px-3 py-1.5 font-black text-forest hover:bg-mint/80 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copiar texto para calculadora externa SHA-256</span>
+              </button>
             </div>
           </div>
         )}

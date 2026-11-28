@@ -571,33 +571,37 @@ export const PlayerTableTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Huella SHA-256 publicada al abrir la ronda */}
+        {/* Código Criptográfico SHA-256 publicado antes de abrir las apuestas */}
         {activeRound && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-ivory-border bg-white/90 px-3 py-1.5 text-[11px]">
-            <div className="min-w-0 flex-1">
-              <span className="font-extrabold text-petrol">
-                Huella SHA-256 ({activeRound.formatVersion}):
-              </span>{' '}
-              <span
-                data-testid="table-commitment-hash"
-                className="block truncate font-mono text-[11px] font-bold text-petrol-muted"
-              >
-                {activeRound.commitmentHash}
+          <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-1.5 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-black text-petrol">
+                <ShieldCheck className="h-4 w-4 text-forest shrink-0" />
+                <span>Código Criptográfico del Sorteo (SHA-256)</span>
               </span>
+              <button
+                type="button"
+                onClick={() =>
+                  copyTextToClipboard(
+                    activeRound.commitmentHash,
+                    'Código SHA-256 del sorteo',
+                  )
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-mint-border bg-mint-soft px-2.5 py-1 text-[11px] font-extrabold text-forest hover:bg-mint cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copiar código</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                copyTextToClipboard(
-                  activeRound.commitmentHash,
-                  'Huella SHA-256',
-                )
-              }
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-mint-border bg-mint-soft px-2.5 py-1 text-[11px] font-extrabold text-forest hover:bg-mint"
+            <p className="text-[11px] font-medium leading-relaxed text-petrol-muted">
+              El número ganador ya fue elegido con generador seguro y sellado en este código antes de recibir apuestas. Al terminar la hora, se revelará la palabra secreta para que compruebes que el número no cambió.
+            </p>
+            <div
+              data-testid="table-commitment-hash"
+              className="break-all rounded-lg border border-ivory-border bg-ivory p-2 font-mono text-[10px] font-extrabold text-petrol"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Copiar</span>
-            </button>
+              {activeRound.commitmentHash}
+            </div>
           </div>
         )}
 

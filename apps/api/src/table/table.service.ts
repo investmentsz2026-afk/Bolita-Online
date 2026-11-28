@@ -1055,7 +1055,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
           in: [RoundStatus.LIQUIDADA, RoundStatus.CERRADA_PENDIENTE],
         },
       },
-      orderBy: { closesAt: 'desc' },
+      orderBy: { createdAt: 'desc' },
     });
 
     const incidentRound = await this.prisma.round.findFirst({
@@ -1109,7 +1109,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
             tableKey: SHARED_TABLE_KEY,
             status: RoundStatus.LIQUIDADA,
           },
-          orderBy: { closesAt: 'desc' },
+          orderBy: { createdAt: 'desc' },
         }),
         this.prisma.round.findFirst({
           where: {

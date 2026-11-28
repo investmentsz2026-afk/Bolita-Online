@@ -299,8 +299,10 @@ export const PlayerTableTab: React.FC = () => {
 
       if (diffSecs === 0 && !triggeredRollover) {
         triggeredRollover = true;
-        setLiveSpinModalOpen(true);
-        loadTableStatus();
+        // Consulta el resultado oficial recién liquidado antes de desplegar la ruleta en vivo
+        loadTableStatus().then(() => {
+          setLiveSpinModalOpen(true);
+        });
       }
     }, 1000);
 
@@ -412,7 +414,7 @@ export const PlayerTableTab: React.FC = () => {
           seenRounds.push(betResultModalData.roundPublicId);
           localStorage.setItem(storageKey, JSON.stringify(seenRounds));
         }
-      } catch {}
+      } catch { }
       setBetResultModalData(null);
     }
   };
@@ -465,7 +467,7 @@ export const PlayerTableTab: React.FC = () => {
     } catch (err: any) {
       setBetError(
         err?.message ||
-          'Aún no se pudo verificar la conexión. Intenta verificar nuevamente.',
+        'Aún no se pudo verificar la conexión. Intenta verificar nuevamente.',
       );
     } finally {
       setIsVerifyingLostBet(false);
@@ -507,7 +509,7 @@ export const PlayerTableTab: React.FC = () => {
       } else if (err instanceof ApiError && err.code === 'ROUND_CLOSED') {
         setBetError(
           err.message ||
-            `La ronda ${lockedRoundForConfirm.publicCode} cerró sin aceptar la jugada. No se descontaron monedas.`,
+          `La ronda ${lockedRoundForConfirm.publicCode} cerró sin aceptar la jugada. No se descontaron monedas.`,
         );
         await loadTableStatus();
       } else {
@@ -594,11 +596,10 @@ export const PlayerTableTab: React.FC = () => {
               type="button"
               onClick={() => setViewMode('MESA')}
               data-testid="btn-switch-mesa"
-              className={`min-h-[40px] rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
-                viewMode === 'MESA'
-                  ? 'bg-forest text-white shadow-sm'
-                  : 'bg-white text-petrol border border-ivory-border'
-              }`}
+              className={`min-h-[40px] rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'MESA'
+                ? 'bg-forest text-white shadow-sm'
+                : 'bg-white text-petrol border border-ivory-border'
+                }`}
             >
               Apostar
             </button>
@@ -609,11 +610,10 @@ export const PlayerTableTab: React.FC = () => {
                 loadMyTickets();
               }}
               data-testid="btn-switch-my-tickets"
-              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
-                viewMode === 'TICKETS'
-                  ? 'bg-forest text-white shadow-sm'
-                  : 'bg-white text-petrol border border-ivory-border'
-              }`}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'TICKETS'
+                ? 'bg-forest text-white shadow-sm'
+                : 'bg-white text-petrol border border-ivory-border'
+                }`}
             >
               <TicketIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Mis tickets ({myTickets.length})</span>
@@ -625,11 +625,10 @@ export const PlayerTableTab: React.FC = () => {
                 loadRoundsHistory();
               }}
               data-testid="btn-switch-history"
-              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
-                viewMode === 'HISTORIAL'
-                  ? 'bg-forest text-white shadow-sm'
-                  : 'bg-white text-petrol border border-ivory-border'
-              }`}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'HISTORIAL'
+                ? 'bg-forest text-white shadow-sm'
+                : 'bg-white text-petrol border border-ivory-border'
+                }`}
             >
               <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resultados</span>
@@ -658,9 +657,8 @@ export const PlayerTableTab: React.FC = () => {
             </span>
             <span
               data-testid="table-countdown"
-              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${
-                remainingSecs <= 45 ? 'text-amber-600 animate-pulse' : 'text-petrol'
-              }`}
+              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${remainingSecs <= 45 ? 'text-amber-600 animate-pulse' : 'text-petrol'
+                }`}
             >
               {activeRound
                 ? remainingSecs <= 45
@@ -992,13 +990,12 @@ export const PlayerTableTab: React.FC = () => {
                     key={range.label}
                     type="button"
                     onClick={() => setActiveRangeIndex(idx)}
-                    className={`min-h-[44px] rounded-xl border px-1.5 py-1.5 text-xs font-extrabold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
-                      isRangeActive
-                        ? 'border-forest bg-forest text-white shadow-sm'
-                        : containsSelected
-                          ? 'border-forest bg-mint text-forest'
-                          : 'border-ivory-border bg-ivory text-petrol hover:bg-mint-soft'
-                    }`}
+                    className={`min-h-[44px] rounded-xl border px-1.5 py-1.5 text-xs font-extrabold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${isRangeActive
+                      ? 'border-forest bg-forest text-white shadow-sm'
+                      : containsSelected
+                        ? 'border-forest bg-mint text-forest'
+                        : 'border-ivory-border bg-ivory text-petrol hover:bg-mint-soft'
+                      }`}
                   >
                     {range.label}
                   </button>
@@ -1023,11 +1020,10 @@ export const PlayerTableTab: React.FC = () => {
                   onClick={() => setSelectedNumber(num)}
                   aria-pressed={isSelected}
                   data-testid={`num-btn-${num}`}
-                  className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
-                    isSelected
-                      ? 'border-2 border-petrol bg-gold text-petrol-deep ring-2 ring-forest/40 shadow-sm'
-                      : 'border-ivory-border bg-ivory text-petrol hover:border-forest hover:bg-mint-soft'
-                  }`}
+                  className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${isSelected
+                    ? 'border-2 border-petrol bg-gold text-petrol-deep ring-2 ring-forest/40 shadow-sm'
+                    : 'border-ivory-border bg-ivory text-petrol hover:border-forest hover:bg-mint-soft'
+                    }`}
                 >
                   <span className="flex items-center gap-0.5 leading-none">
                     {isSelected && (
@@ -1211,11 +1207,10 @@ export const PlayerTableTab: React.FC = () => {
                   <article
                     key={t.id}
                     data-testid={`my-ticket-${t.ticketCode}`}
-                    className={`overflow-hidden rounded-2xl border p-3 space-y-2.5 ${
-                      isWinner
-                        ? 'border-2 border-forest bg-mint-soft'
-                        : 'border-ivory-border bg-ivory'
-                    }`}
+                    className={`overflow-hidden rounded-2xl border p-3 space-y-2.5 ${isWinner
+                      ? 'border-2 border-forest bg-mint-soft'
+                      : 'border-ivory-border bg-ivory'
+                      }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1234,13 +1229,12 @@ export const PlayerTableTab: React.FC = () => {
 
                       <span
                         data-testid={`ticket-status-${t.ticketCode}`}
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
-                          isWinner
-                            ? 'border-forest bg-mint text-forest'
-                            : isNoPrize
-                              ? 'border-ivory-border bg-white text-petrol-muted'
-                              : 'border-gold-edge/40 bg-gold-light text-petrol'
-                        }`}
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${isWinner
+                          ? 'border-forest bg-mint text-forest'
+                          : isNoPrize
+                            ? 'border-ivory-border bg-white text-petrol-muted'
+                            : 'border-gold-edge/40 bg-gold-light text-petrol'
+                          }`}
                       >
                         {t.statusLabel}
                       </span>
@@ -1265,13 +1259,12 @@ export const PlayerTableTab: React.FC = () => {
                         </span>
                         <strong
                           data-testid={`ticket-credited-${t.ticketCode}`}
-                          className={`text-sm font-extrabold ${
-                            isWinner
-                              ? 'text-forest'
-                              : isNoPrize
-                                ? 'text-petrol-muted'
-                                : 'text-forest'
-                          }`}
+                          className={`text-sm font-extrabold ${isWinner
+                            ? 'text-forest'
+                            : isNoPrize
+                              ? 'text-petrol-muted'
+                              : 'text-forest'
+                            }`}
                         >
                           {isWinner
                             ? `+${t.creditedPayout} monedas`
@@ -1285,11 +1278,10 @@ export const PlayerTableTab: React.FC = () => {
                     {/* Detalle de resultado de ronda y referencia del movimiento de premio */}
                     {t.revealedWinningNumber !== null && (
                       <div
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs tabular-nums ${
-                          isWinner
-                            ? 'border border-mint-border bg-white text-forest'
-                            : 'border border-ivory-border bg-white/80 text-petrol'
-                        }`}
+                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs tabular-nums ${isWinner
+                          ? 'border border-mint-border bg-white text-forest'
+                          : 'border border-ivory-border bg-white/80 text-petrol'
+                          }`}
                       >
                         <div className="flex items-center gap-1.5 font-extrabold">
                           {isWinner && (
@@ -1390,9 +1382,8 @@ export const PlayerTableTab: React.FC = () => {
               className="shrink-0"
             >
               <RefreshCw
-                className={`h-4 w-4 text-forest ${
-                  isLoadingHistory ? 'animate-spin' : ''
-                }`}
+                className={`h-4 w-4 text-forest ${isLoadingHistory ? 'animate-spin' : ''
+                  }`}
               />
               <span>Actualizar</span>
             </Button>
@@ -1536,11 +1527,10 @@ export const PlayerTableTab: React.FC = () => {
 
                         <div className="text-right">
                           <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${
-                              winnersTotal > 0
-                                ? 'border-mint-border bg-mint text-forest'
-                                : 'border-ivory-border bg-white text-petrol-muted'
-                            }`}
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${winnersTotal > 0
+                              ? 'border-mint-border bg-mint text-forest'
+                              : 'border-ivory-border bg-white text-petrol-muted'
+                              }`}
                           >
                             {winnersTotal > 0
                               ? `🏆 ${winnersTotal} ganador${winnersTotal > 1 ? 'es' : ''}`
@@ -1731,19 +1721,17 @@ export const PlayerTableTab: React.FC = () => {
                               return (
                                 <div
                                   key={t.id}
-                                  className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${
-                                    isWinner
-                                      ? 'border-mint-border bg-mint-soft'
-                                      : 'border-ivory-border bg-white'
-                                  }`}
+                                  className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${isWinner
+                                    ? 'border-mint-border bg-mint-soft'
+                                    : 'border-ivory-border bg-white'
+                                    }`}
                                 >
                                   <div className="flex items-center gap-2">
                                     <span
-                                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg font-black text-xs ${
-                                        isWinner
-                                          ? 'bg-gold text-petrol-deep border border-petrol'
-                                          : 'bg-ivory text-petrol border border-ivory-border'
-                                      }`}
+                                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg font-black text-xs ${isWinner
+                                        ? 'bg-gold text-petrol-deep border border-petrol'
+                                        : 'bg-ivory text-petrol border border-ivory-border'
+                                        }`}
                                     >
                                       #{t.chosenNumber}
                                     </span>
@@ -1954,9 +1942,8 @@ export const PlayerTableTab: React.FC = () => {
             >
               <div className="flex items-center gap-2 font-extrabold">
                 <Loader2
-                  className={`h-4 w-4 text-amber-700 ${
-                    isVerifyingLostBet ? 'animate-spin' : ''
-                  }`}
+                  className={`h-4 w-4 text-amber-700 ${isVerifyingLostBet ? 'animate-spin' : ''
+                    }`}
                 />
                 <span>Verificando tu jugada</span>
               </div>

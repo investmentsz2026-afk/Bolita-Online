@@ -60,6 +60,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Para navegaciones SPA (documentos HTML), si la red falla o está offline, retornar /index.html desde caché
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cached =
+          (await caches.match('/index.html')) || (await caches.match('/'));
+        if (cached) return cached;
+        throw new Error('Sin conexión de red');
+      }),
+    );
+    return;
+  }
+
   // Estrategia Network-First para documentos y recursos estáticos públicos
   event.respondWith(
     fetch(request).catch(async () => {

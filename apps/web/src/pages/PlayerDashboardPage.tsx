@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   CircleDot,
   Clock,
+  Coins,
   ExternalLink,
   History,
   Home,
@@ -128,7 +129,29 @@ export const PlayerLayout: React.FC = () => {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Monedas del usuario visibles permanentemente en el encabezado */}
+            <button
+              type="button"
+              onClick={() => {
+                setModalAction('RECARGAR');
+                setModalOpen(true);
+              }}
+              title="Tu saldo disponible · Toca para recargar o retirar monedas"
+              className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-gold-edge/50 bg-gold-light/40 px-2.5 py-1 text-xs font-black text-petrol transition-all hover:bg-gold-light hover:border-gold cursor-pointer shadow-xs active:scale-95"
+            >
+              <Coins className="h-4 w-4 text-gold-dark shrink-0" aria-hidden="true" />
+              <span className="tabular-nums font-black text-forest text-sm">
+                {user.balance}
+              </span>
+              <span className="hidden sm:inline text-[11px] font-bold text-petrol-muted">
+                monedas
+              </span>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-forest text-[11px] text-white font-black leading-none ml-0.5">
+                +
+              </span>
+            </button>
+
             <Button
               type="button"
               variant="secondary"

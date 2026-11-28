@@ -301,9 +301,9 @@ export const PlayerTableTab: React.FC = () => {
       return;
     }
 
-    if (remainingSecs <= 45) {
+    if (remainingSecs <= 60) {
       setBetError(
-        'Las apuestas cerraron (45s antes del sorteo). La ruleta girará en vivo en breves segundos. Espera la apertura de la siguiente ronda.',
+        'Las apuestas cerraron en el minuto 59. La ruleta girará en vivo en breves segundos. Espera la apertura de la siguiente hora.',
       );
       return;
     }
@@ -574,23 +574,23 @@ export const PlayerTableTab: React.FC = () => {
           <div className="rounded-xl border border-ivory-border bg-white px-3 py-2">
             <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
               <Clock className="h-3 w-3 text-gold-dark" aria-hidden="true" />
-              <span>{remainingSecs <= 45 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
+              <span>{remainingSecs <= 60 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
             </span>
             <span
               data-testid="table-countdown"
-              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${remainingSecs <= 45 ? 'text-amber-600 animate-pulse' : 'text-petrol'
+              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${remainingSecs <= 60 ? 'text-amber-600 animate-pulse' : 'text-petrol'
                 }`}
             >
               {activeRound
-                ? remainingSecs <= 45
+                ? remainingSecs <= 60
                   ? `00:${String(remainingSecs).padStart(2, '0')}`
-                  : formatCountdownMMSS(remainingSecs - 45)
+                  : formatCountdownMMSS(remainingSecs - 60)
                 : '00:00'}
             </span>
             <span className="block text-[10px] font-bold text-petrol-muted tabular-nums">
-              {remainingSecs <= 45
+              {remainingSecs <= 60
                 ? '⛔ Apuestas cerradas · Sorteo en vivo'
-                : 'Apuestas abiertas (Ronda de 5 min)'}
+                : 'Apuestas abiertas (Cierre min. 59)'}
             </span>
           </div>
 
@@ -1049,12 +1049,12 @@ export const PlayerTableTab: React.FC = () => {
               type="submit"
               variant="default"
               size="full"
-              disabled={!activeRound || remainingSecs <= 45}
+              disabled={!activeRound || remainingSecs <= 60}
               data-testid="btn-open-bet-confirm"
             >
               <span>
-                {remainingSecs <= 45
-                  ? '🔒 Apuestas cerradas · Ruleta en vivo'
+                {remainingSecs <= 60
+                  ? '🔒 Apuestas cerradas (Minuto 59) · Ruleta por girar'
                   : `Revisar jugada: ${parsedBetAmount || 0} monedas al #${selectedNumber}`}
               </span>
             </Button>

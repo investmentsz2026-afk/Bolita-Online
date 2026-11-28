@@ -995,9 +995,14 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
         });
 
         const openedAt = nowInTx;
-        const closesAt = new Date(
-          openedAt.getTime() + STANDARD_ROUND_DURATION_MS,
-        );
+        // Sincronización estricta con la hora en punto de EE.UU.: la ronda cierra en el minuto :00 exacto
+        const nextHour = new Date(openedAt.getTime());
+        nextHour.setUTCMinutes(0, 0, 0);
+        nextHour.setUTCHours(nextHour.getUTCHours() + 1);
+        const closesAt =
+          nextHour.getTime() - openedAt.getTime() < 3 * 60 * 1000
+            ? new Date(nextHour.getTime() + 60 * 60 * 1000)
+            : nextHour;
 
         await tx.round.create({
           data: {
@@ -1513,17 +1518,17 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
         const decisionNow = this.clock.now();
 
-        // Comprobación estricta de cierre: las apuestas cierran 45 segundos antes del final de la ronda
-        // para dar paso a la ruleta en vivo (en rondas de 5 min cierran a los 4m 15s)
+        // Comprobación estricta de cierre: las apuestas cierran 60 segundos antes de la hora en punto
+        // (minuto 59:00 exacto) para dar paso a la ruleta en vivo
         const roundClosesAtMs = new Date(targetRound.closes_at).getTime();
-        const bettingClosesAtMs = roundClosesAtMs - 45_000;
+        const bettingClosesAtMs = roundClosesAtMs - 60_000;
 
         if (
           targetRound.status !== RoundStatus.ABIERTA ||
           decisionNow.getTime() >= bettingClosesAtMs
         ) {
           throw new ConflictException({
-            message: `Las apuestas para la ronda ${targetRound.public_code} ya cerraron. La ruleta está por girar en vivo. Tu jugada no fue procesada ni se descontaron monedas.`,
+            message: `Las apuestas para la ronda ${targetRound.public_code} cerraron en el minuto 59. La ruleta está por girar en vivo. Tu jugada no fue procesada ni se descontaron monedas.`,
             code: 'ROUND_CLOSED',
             roundPublicId: targetRound.public_code,
           });

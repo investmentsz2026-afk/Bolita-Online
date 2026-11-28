@@ -3,8 +3,7 @@ import { loadWorkspaceEnv } from './config/env';
 
 export const COMMITMENT_FORMAT_VERSION = 'BOLITA-SHA256-V1';
 export const DEFAULT_PAYOUT_MULTIPLIER = 70;
-// TEMPORAL PARA PRUEBAS DEL CLIENTE: 5 minutos por ronda (en producción normal es 60 * 60 * 1000)
-export const STANDARD_ROUND_DURATION_MS = 5 * 60 * 1000;
+export const STANDARD_ROUND_DURATION_MS = 60 * 60 * 1000; // 1 hora exacta (60 minutos)
 
 /**
  * Representación exacta, estable y reproducible de la semilla de verificación:
@@ -39,9 +38,7 @@ export function computeCommitmentHash(params: {
  * `forcedWinningNumber` solo se utiliza internamente desde los tests automatizados de Fase 4
  * y jamás se expone en ningún endpoint de la API ni en el panel administrativo.
  */
-// TEMPORAL PARA DEMO Y PRUEBAS DEL CLIENTE: FIJADO EN 86
-// Cambiar a null cuando el usuario pida restaurar a aleatorio puro.
-export const TEMPORARY_DEMO_FORCED_WINNER: number | null = 86;
+export const TEMPORARY_DEMO_FORCED_WINNER: number | null = null;
 
 export function generateRoundSecretMaterial(
   roundPublicCode: string,
@@ -62,7 +59,7 @@ export function generateRoundSecretMaterial(
     effectiveWinner >= 1 &&
     effectiveWinner <= 100
       ? effectiveWinner
-      : 86;
+      : crypto.randomInt(1, 101);
 
   const secretHex = crypto.randomBytes(32).toString('hex'); // 32 bytes = 256 bits
   const formatVersion = COMMITMENT_FORMAT_VERSION;

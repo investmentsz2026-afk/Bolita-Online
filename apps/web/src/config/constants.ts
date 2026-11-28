@@ -10,7 +10,9 @@ export const APP_CONFIG = {
   tagline:
     'Elige un número del 1 al 100. Cada hora se revela un ganador para toda la mesa.',
   tableClosedLabel: 'Aún no hay una ronda abierta',
-  apiBaseUrl: metaEnv.VITE_API_URL || 'http://localhost:4000/api',
+  apiBaseUrl:
+    metaEnv.VITE_API_URL ||
+    (import.meta.env.PROD ? '/api' : 'http://localhost:4000/api'),
   adminWhatsapp: {
     rawNumber: metaEnv.VITE_ADMIN_WHATSAPP_NUMBER || '17577141110',
     displayNumber:

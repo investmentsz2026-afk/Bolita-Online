@@ -4,7 +4,7 @@
   "private": true,
   "description": "Bolita Online - API NestJS con Prisma y Neon PostgreSQL",
   "scripts": {
-    "build": "nest build",
+    "build": "prisma generate && nest build",
     "dev": "nest start --watch",
     "demo:prepare": "tsx src/cli/prepare-demo.ts",
     "demo:api": "tsx src/cli/start-demo-api.ts",

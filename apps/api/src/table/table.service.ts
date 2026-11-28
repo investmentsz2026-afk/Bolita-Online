@@ -1513,14 +1513,17 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
         const decisionNow = this.clock.now();
 
-        // Comprobación estricta de cierre: solo se aceptan apuestas si la ronda sigue ABIERTA
-        // y la hora efectiva tras adquirir el bloqueo es estrictamente anterior a closes_at (now < closesAt)
+        // Comprobación estricta de cierre: las apuestas cierran en el minuto 59
+        // (60 segundos antes del cierre total de la hora para dar paso al giro en vivo de la ruleta)
+        const roundClosesAtMs = new Date(targetRound.closes_at).getTime();
+        const bettingClosesAtMs = roundClosesAtMs - 60_000;
+
         if (
           targetRound.status !== RoundStatus.ABIERTA ||
-          decisionNow.getTime() >= new Date(targetRound.closes_at).getTime()
+          decisionNow.getTime() >= bettingClosesAtMs
         ) {
           throw new ConflictException({
-            message: `La ronda ${targetRound.public_code} ya cerró sus apuestas. Tu jugada no fue procesada ni se descontaron monedas.`,
+            message: `Las apuestas para la ronda ${targetRound.public_code} cerraron en el minuto 59. La ruleta está por girar en vivo. Tu jugada no fue procesada ni se descontaron monedas.`,
             code: 'ROUND_CLOSED',
             roundPublicId: targetRound.public_code,
           });

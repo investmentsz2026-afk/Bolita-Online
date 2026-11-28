@@ -9,11 +9,23 @@ import {
 import { PlayerTicketItem, PublicRoundInfo } from '../lib/api';
 import { Button } from './ui/Button';
 
+export interface RouletteRoundTarget {
+  publicCode: string;
+  revealedWinningNumber: number | null;
+  spinDurationMs?: number;
+  spinStartedAt?: string | null;
+  revealedAt?: string | null;
+  formatVersion?: string;
+  commitmentHash?: string;
+}
+
 interface LiveRouletteWheelProps {
-  round: PublicRoundInfo;
-  serverOffsetMs: number;
-  myTicketsForRound: PlayerTicketItem[];
-  onVerifyClick: () => void;
+  round: RouletteRoundTarget;
+  serverOffsetMs?: number;
+  myTicketsForRound?: PlayerTicketItem[];
+  onVerifyClick?: () => void;
+  allowManualReplay?: boolean;
+  autoSpinOnMount?: boolean;
 }
 
 const WHEEL_SECTOR_COUNT = 12;
@@ -35,11 +47,13 @@ function buildWheelSectorsForWinner(winningNumber: number): number[] {
 
 export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
   round,
-  serverOffsetMs,
-  myTicketsForRound,
+  serverOffsetMs = 0,
+  myTicketsForRound = [],
   onVerifyClick,
+  allowManualReplay = false,
+  autoSpinOnMount = false,
 }) => {
-  const winningNumber = round.revealedWinningNumber!;
+  const winningNumber = round.revealedWinningNumber ?? 0;
   const spinDurationMs = round.spinDurationMs || 10_000;
   const spinStartMs = useMemo(() => {
     if (round.spinStartedAt) {
@@ -56,9 +70,9 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
   const [prefersReducedMotion, setPrefersReducedMotion] =
     useState<boolean>(false);
   const [manualReplayStartMs, setManualReplayStartMs] = useState<number | null>(
-    null,
+    () => (autoSpinOnMount ? Date.now() : null),
   );
-  const [progress, setProgress] = useState<number>(1);
+  const [progress, setProgress] = useState<number>(autoSpinOnMount ? 0 : 1);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -166,27 +180,33 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {!isSpinning && !prefersReducedMotion && (
+          {allowManualReplay && !prefersReducedMotion && (
             <button
               type="button"
-              onClick={() => setManualReplayStartMs(Date.now())}
-              title="Repetir animación (no altera saldos)"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-ivory-border bg-white px-2.5 py-1 text-xs font-extrabold text-petrol-muted hover:bg-ivory"
+              disabled={isSpinning}
+              onClick={() => {
+                setProgress(0);
+                setManualReplayStartMs(Date.now());
+              }}
+              title="Girar ruleta para ver el resultado oficial"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-forest bg-forest text-white px-3 py-1 text-xs font-black shadow-xs hover:bg-forest-light cursor-pointer disabled:opacity-50"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-forest" />
-              <span>Repetir giro</span>
+              <RotateCcw className={`h-3.5 w-3.5 ${isSpinning ? 'animate-spin' : ''}`} />
+              <span>{isSpinning ? 'Girando...' : '🎡 Girar ruleta'}</span>
             </button>
           )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onVerifyClick}
-            data-testid="btn-verify-round-from-wheel"
-          >
-            <ShieldCheck className="h-4 w-4 text-forest" />
-            <span>Verificar ronda</span>
-          </Button>
+          {onVerifyClick && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onVerifyClick}
+              data-testid="btn-verify-round-from-wheel"
+            >
+              <ShieldCheck className="h-4 w-4 text-forest" />
+              <span>Verificar</span>
+            </Button>
+          )}
         </div>
       </div>
 

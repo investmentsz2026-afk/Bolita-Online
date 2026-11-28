@@ -354,6 +354,13 @@ export const PlayerTableTab: React.FC = () => {
       return;
     }
 
+    if (remainingSecs <= 60) {
+      setBetError(
+        'Las apuestas cerraron en el minuto 59. La ruleta girará en vivo en breves segundos. Espera la apertura de la siguiente hora.',
+      );
+      return;
+    }
+
     if (!Number.isInteger(selectedNumber) || selectedNumber < 1 || selectedNumber > 100) {
       setBetError('Selecciona un número válido del 1 al 100.');
       return;
@@ -533,6 +540,15 @@ export const PlayerTableTab: React.FC = () => {
     );
   }, [latestRevealed, myTickets]);
 
+  // Se considera giro en vivo reciente si fue revelado hace menos de 45 segundos
+  const isRecentSpin = useMemo(() => {
+    if (!latestRevealed?.revealedAt) return false;
+    const revMs = new Date(latestRevealed.revealedAt).getTime();
+    if (Number.isNaN(revMs)) return false;
+    const nowMs = Date.now() + serverOffsetMs;
+    return nowMs - revMs < 45_000;
+  }, [latestRevealed?.revealedAt, serverOffsetMs]);
+
   if (!user) return null;
 
   return (
@@ -629,18 +645,24 @@ export const PlayerTableTab: React.FC = () => {
           <div className="rounded-xl border border-ivory-border bg-white px-3 py-2">
             <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
               <Clock className="h-3 w-3 text-gold-dark" aria-hidden="true" />
-              <span>Cierra en</span>
+              <span>{remainingSecs <= 60 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
             </span>
             <span
               data-testid="table-countdown"
-              className="mt-0.5 block text-xl font-extrabold text-petrol tabular-nums"
+              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${
+                remainingSecs <= 60 ? 'text-amber-600 animate-pulse' : 'text-petrol'
+              }`}
             >
-              {activeRound ? formatCountdownMMSS(remainingSecs) : '00:00'}
+              {activeRound
+                ? remainingSecs <= 60
+                  ? `00:${String(remainingSecs).padStart(2, '0')}`
+                  : formatCountdownMMSS(remainingSecs - 60)
+                : '00:00'}
             </span>
             <span className="block text-[10px] font-bold text-petrol-muted tabular-nums">
-              {activeRound?.closesAt
-                ? `Cierre: ${new Date(activeRound.closesAt).toLocaleTimeString('es-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: true })} (Hora EE.UU.)`
-                : 'Ronda de 1 hora'}
+              {remainingSecs <= 60
+                ? '⛔ Apuestas cerradas · Sorteo en vivo'
+                : 'Apuestas abiertas (Cierre min. 59)'}
             </span>
           </div>
 
@@ -734,15 +756,17 @@ export const PlayerTableTab: React.FC = () => {
         )}
       </section>
 
-      {/* Ruleta en vivo y resultado oficial verificado de la ronda que acaba de terminar (visible en la vista principal de Mesa) */}
+      {/* Ruleta en vivo: SOLO se muestra en la mesa cuando está girando en vivo o recién finalizada (<45s) o en los 10s finales del sorteo */}
       {viewMode === 'MESA' &&
         latestRevealed &&
         latestRevealed.revealedWinningNumber !== null &&
-        latestRevealed.revealedSecretHex !== null && (
+        latestRevealed.revealedSecretHex !== null &&
+        (isRecentSpin || remainingSecs <= 10) && (
           <LiveRouletteWheel
             round={latestRevealed}
             serverOffsetMs={serverOffsetMs}
             myTicketsForRound={myTicketsForLatestRevealed}
+            allowManualReplay={false}
             onVerifyClick={() =>
               openVerifier({
                 roundCode: latestRevealed.publicCode,
@@ -754,6 +778,40 @@ export const PlayerTableTab: React.FC = () => {
               })
             }
           />
+        )}
+
+      {/* Si la ruleta en vivo ya terminó hace rato y estamos en período de apuestas: tarjeta resumen limpia y compacta */}
+      {viewMode === 'MESA' &&
+        latestRevealed &&
+        latestRevealed.revealedWinningNumber !== null &&
+        !isRecentSpin &&
+        remainingSecs > 10 && (
+          <div className="flex items-center justify-between rounded-2xl border border-ivory-border bg-white p-3 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-petrol bg-gold text-sm font-black text-petrol-deep tabular-nums">
+                #{latestRevealed.revealedWinningNumber}
+              </span>
+              <div>
+                <span className="block text-xs font-black text-petrol">
+                  Último Ganador: #{latestRevealed.revealedWinningNumber} (Ronda {latestRevealed.publicCode})
+                </span>
+                <span className="block text-[10px] font-bold text-petrol-muted">
+                  Sorteo sellado antes de apostar · Verificado por SHA-256
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('HISTORIAL');
+                loadRoundsHistory();
+              }}
+              className="inline-flex items-center gap-1 text-xs font-black text-forest hover:underline cursor-pointer"
+            >
+              <span>Ver en historial</span>
+              <span>→</span>
+            </button>
+          </div>
         )}
 
       {/* Banner de Ticket recién emitido con código y acceso directo a "Mis tickets" */}
@@ -1065,12 +1123,13 @@ export const PlayerTableTab: React.FC = () => {
               type="submit"
               variant="default"
               size="full"
-              disabled={!activeRound}
+              disabled={!activeRound || remainingSecs <= 60}
               data-testid="btn-open-bet-confirm"
             >
               <span>
-                Revisar jugada: {parsedBetAmount || 0} monedas al #
-                {selectedNumber}
+                {remainingSecs <= 60
+                  ? '🔒 Apuestas cerradas (Minuto 59) · Ruleta por girar'
+                  : `Revisar jugada: ${parsedBetAmount || 0} monedas al #${selectedNumber}`}
               </span>
             </Button>
           </form>
@@ -1536,7 +1595,7 @@ export const PlayerTableTab: React.FC = () => {
               if (!open) setSelectedRoundDetail(null);
             }}
           >
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogTitle>
                 Detalles y Ganadores de Ronda {selectedRoundDetail?.publicCode}
               </DialogTitle>
@@ -1546,6 +1605,40 @@ export const PlayerTableTab: React.FC = () => {
 
               {selectedRoundDetail && (
                 <div className="space-y-3 pt-1">
+                  {/* Ruleta interactiva oficial de la ronda histórica con botón para girar */}
+                  {selectedRoundDetail.revealedWinningNumber !== null && (
+                    <LiveRouletteWheel
+                      round={{
+                        publicCode: selectedRoundDetail.publicCode,
+                        revealedWinningNumber:
+                          selectedRoundDetail.revealedWinningNumber,
+                        formatVersion: selectedRoundDetail.formatVersion,
+                        commitmentHash: selectedRoundDetail.commitmentHash,
+                        revealedAt: selectedRoundDetail.revealedAt,
+                        spinDurationMs: 10_000,
+                      }}
+                      serverOffsetMs={serverOffsetMs}
+                      allowManualReplay={true}
+                      autoSpinOnMount={true}
+                      myTicketsForRound={myTickets.filter(
+                        (t) =>
+                          t.roundPublicId === selectedRoundDetail.publicCode,
+                      )}
+                      onVerifyClick={() => {
+                        setVerifierTarget({
+                          roundCode: selectedRoundDetail.publicCode,
+                          formatVersion: selectedRoundDetail.formatVersion,
+                          commitmentHash: selectedRoundDetail.commitmentHash,
+                          winningNumber:
+                            selectedRoundDetail.revealedWinningNumber ?? 0,
+                          secretHex: selectedRoundDetail.revealedSecretHex ?? '',
+                          revealedAt: selectedRoundDetail.revealedAt,
+                        });
+                        setVerifierOpen(true);
+                      }}
+                    />
+                  )}
+
                   <div className="flex items-center justify-between rounded-xl border border-ivory-border bg-ivory p-3">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-petrol bg-gold text-base font-black text-petrol-deep tabular-nums">

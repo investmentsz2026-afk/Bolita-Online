@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run db:generate && npm run build",
+  "outputDirectory": "apps/web/dist",
+  "crons": [
+    {
+      "path": "/api/table/cron/settle",
+      "schedule": "* * * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/((?!api/|assets/|brand/|manifest\\.webmanifest|sw\\.js|favicon|\\.well-known/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

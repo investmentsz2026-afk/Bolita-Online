@@ -1,0 +1,43 @@
+{
+  "name": "@bolita/api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bolita Online - API NestJS con Prisma y Neon PostgreSQL",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "demo:prepare": "tsx src/cli/prepare-demo.ts",
+    "demo:api": "tsx src/cli/start-demo-api.ts",
+    "demo:create-admin": "tsx src/cli/prepare-demo.ts",
+    "start": "node dist/main",
+    "prisma:generate": "tsx src/cli/run-prisma.ts generate",
+    "prisma:status": "tsx src/cli/run-prisma.ts migrate status",
+    "prisma:migrate": "tsx src/cli/run-prisma.ts migrate deploy",
+    "prisma:migrate:dev": "tsx src/cli/run-prisma.ts migrate dev",
+    "create-admin": "tsx src/cli/create-admin.ts",
+    "test": "nest build && node dist/test/verify-phase1.js",
+    "test:load200": "nest build && node dist/cli/load-test-200.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.4.15",
+    "@nestjs/core": "^10.4.15",
+    "@nestjs/platform-express": "^10.4.15",
+    "@nestjs/throttler": "^6.2.1",
+    "@prisma/client": "^6.3.1",
+    "argon2": "^0.41.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.4.9",
+    "@types/cookie-parser": "^1.4.7",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.7",
+    "prisma": "^6.3.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

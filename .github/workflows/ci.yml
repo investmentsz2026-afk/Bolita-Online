@@ -1,0 +1,58 @@
+name: CI - Bolita Online
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (Isolated Database)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bolita_ci_user
+          POSTGRES_PASSWORD: bolita_ci_password_123!
+          POSTGRES_DB: bolita_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build applications (NestJS API & Vite Web)
+        run: npm run build
+
+      - name: Run automated test suite against isolated CI database
+        env:
+          DATABASE_URL: "postgresql://bolita_ci_user:bolita_ci_password_123!@localhost:5432/bolita_ci?sslmode=disable"
+          DIRECT_URL: "postgresql://bolita_ci_user:bolita_ci_password_123!@localhost:5432/bolita_ci?sslmode=disable"
+          TEST_DATABASE_URL: "postgresql://bolita_ci_user:bolita_ci_password_123!@localhost:5432/bolita_ci?sslmode=disable"
+          TEST_DIRECT_URL: "postgresql://bolita_ci_user:bolita_ci_password_123!@localhost:5432/bolita_ci?sslmode=disable"
+          ROUND_SECRET_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          SESSION_SECRET: "ci_session_secret_32_chars_minimum_example_key"
+          CRON_SECRET: "ci_cron_secret_test_token"
+          NODE_ENV: "test"
+          BOLITA_DEMO_MODE: "true"
+        run: |
+          npm run prisma:migrate --workspace=apps/api
+          npm test

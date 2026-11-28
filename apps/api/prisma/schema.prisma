@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  JUGADOR
+  MODERADOR
+  ADMINISTRADOR
+}
+
+enum UserStatus {
+  ACTIVO
+  BLOQUEADO
+}
+
+enum MovementType {
+  RECARGA
+  RETIRO_RESERVA
+  RETIRO_PAGO
+  RETIRO_CANCELACION
+  CORRECCION_SUMA
+  CORRECCION_RESTA
+  APUESTA
+  PREMIO
+}
+
+enum MovementStatus {
+  CONFIRMADO
+  PENDIENTE
+  PAGADO
+  CANCELADO
+}
+
+enum WithdrawalStatus {
+  PENDIENTE
+  PAGADO
+  CANCELADO
+}
+
+enum RoundStatus {
+  ABIERTA
+  CERRADA_PENDIENTE
+  LIQUIDADA
+  INCIDENCIA
+}
+
+enum TicketStatus {
+  PENDIENTE
+  GANADOR
+  SIN_PREMIO
+}
+
+model User {
+  id                  String              @id @default(uuid()) @db.Uuid
+  publicId            String              @unique @map("public_id") @db.VarChar(16)
+  displayName         String              @map("display_name") @db.VarChar(80)
+  email               String              @unique @db.VarChar(180)
+  passwordHash        String              @map("password_hash")
+  role                UserRole            @default(JUGADOR)
+  status              UserStatus          @default(ACTIVO)
+  balance             Int                 @default(0)
+  reservedBalance     Int                 @default(0) @map("reserved_balance")
+  dailyRechargeLimit  Int                 @default(0) @map("daily_recharge_limit")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+  sessions            Session[]
+  playerMovements     Movement[]          @relation("PlayerMovements")
+  operatorMovements   Movement[]          @relation("OperatorMovements")
+  playerWithdrawals   WithdrawalRequest[] @relation("PlayerWithdrawals")
+  reservedWithdrawals WithdrawalRequest[] @relation("ReservedByWithdrawals")
+  resolvedWithdrawals WithdrawalRequest[] @relation("ResolvedByWithdrawals")
+  tickets             Ticket[]
+
+  @@index([publicId])
+  @@index([role, createdAt])
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.VarChar(128)
+  csrfSecret String   @map("csrf_secret") @db.VarChar(128)
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model WithdrawalRequest {
+  id               String           @id @default(uuid()) @db.Uuid
+  playerId         String           @map("player_id") @db.Uuid
+  player           User             @relation("PlayerWithdrawals", fields: [playerId], references: [id], onDelete: Restrict)
+  amount           Int
+  status           WithdrawalStatus @default(PENDIENTE)
+  requestReference String?          @map("request_reference") @db.VarChar(160)
+  paymentReference String?          @map("payment_reference") @db.VarChar(160)
+  cancelReason     String?          @map("cancel_reason") @db.VarChar(240)
+  internalNote     String?          @map("internal_note") @db.VarChar(500)
+  idempotencyKey   String           @unique @map("idempotency_key") @db.VarChar(120)
+  reservedById     String           @map("reserved_by_id") @db.Uuid
+  reservedBy       User             @relation("ReservedByWithdrawals", fields: [reservedById], references: [id], onDelete: Restrict)
+  resolvedById     String?          @map("resolved_by_id") @db.Uuid
+  resolvedBy       User?            @relation("ResolvedByWithdrawals", fields: [resolvedById], references: [id], onDelete: Restrict)
+  createdAt        DateTime         @default(now()) @map("created_at")
+  resolvedAt       DateTime?        @map("resolved_at")
+  movements        Movement[]
+
+  @@index([playerId, status])
+  @@index([status, createdAt])
+  @@map("withdrawal_requests")
+}
+
+model Movement {
+  id               String             @id @default(uuid()) @db.Uuid
+  playerId         String             @map("player_id") @db.Uuid
+  player           User               @relation("PlayerMovements", fields: [playerId], references: [id], onDelete: Restrict)
+  operatorId       String             @map("operator_id") @db.Uuid
+  operator         User               @relation("OperatorMovements", fields: [operatorId], references: [id], onDelete: Restrict)
+  type             MovementType
+  status           MovementStatus     @default(CONFIRMADO)
+  concept          String             @db.VarChar(160)
+  amount           Int
+  balanceBefore    Int                @map("balance_before")
+  balanceAfter     Int                @map("balance_after")
+  reservedBefore   Int                @map("reserved_before")
+  reservedAfter    Int                @map("reserved_after")
+  reference        String             @db.VarChar(160)
+  rechargeReceipt  String?            @unique @map("recharge_receipt") @db.VarChar(160)
+  reason           String?            @db.VarChar(240)
+  internalNote     String?            @map("internal_note") @db.VarChar(500)
+  idempotencyKey   String             @unique @map("idempotency_key") @db.VarChar(120)
+  withdrawalId     String?            @map("withdrawal_id") @db.Uuid
+  withdrawal       WithdrawalRequest? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+  ticketId         String?            @unique @map("ticket_id") @db.Uuid
+  ticket           Ticket?            @relation("BetTicketMovement", fields: [ticketId], references: [id], onDelete: SetNull)
+  prizeTicketId    String?            @unique @map("prize_ticket_id") @db.Uuid
+  prizeTicket      Ticket?            @relation("PrizeTicketMovement", fields: [prizeTicketId], references: [id], onDelete: SetNull)
+  operationDay     String             @map("operation_day") @db.VarChar(16)
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  @@index([playerId, createdAt])
+  @@index([operatorId, type, operationDay])
+  @@index([createdAt])
+  @@map("movements")
+}
+
+model Round {
+  id                    String      @id @default(uuid()) @db.Uuid
+  publicCode            String      @unique @map("public_code") @db.VarChar(24)
+  tableKey              String      @default("MESA_PRINCIPAL") @map("table_key") @db.VarChar(32)
+  status                RoundStatus @default(ABIERTA)
+  formatVersion         String      @default("BOLITA-SHA256-V1") @map("format_version") @db.VarChar(32)
+  commitmentHash        String      @map("commitment_hash") @db.VarChar(64)
+  encryptedPayload      String      @map("encrypted_payload") @db.Text
+  encryptionIv          String      @map("encryption_iv") @db.VarChar(64)
+  encryptionTag         String      @map("encryption_tag") @db.VarChar(64)
+  payoutMultiplier      Int         @default(70) @map("payout_multiplier")
+  openedAt              DateTime    @map("opened_at")
+  closesAt              DateTime    @map("closes_at")
+  closedAt              DateTime?   @map("closed_at")
+  revealedWinningNumber Int?        @map("revealed_winning_number")
+  revealedSecretHex     String?     @map("revealed_secret_hex") @db.VarChar(128)
+  revealedAt            DateTime?   @map("revealed_at")
+  spinStartedAt         DateTime?   @map("spin_started_at")
+  settledAt             DateTime?   @map("settled_at")
+  winningTicketsCount   Int         @default(0) @map("winning_tickets_count")
+  expectedTotalPayout   Int         @default(0) @map("expected_total_payout")
+  creditedTotalPayout   Int         @default(0) @map("credited_total_payout")
+  incidentReason        String?     @map("incident_reason") @db.VarChar(300)
+  createdAt             DateTime    @default(now()) @map("created_at")
+  tickets               Ticket[]
+
+  @@index([tableKey, status])
+  @@index([closesAt])
+  @@index([revealedAt])
+  @@map("rounds")
+}
+
+model Ticket {
+  id              String       @id @default(uuid()) @db.Uuid
+  ticketCode      String       @unique @map("ticket_code") @db.VarChar(24)
+  roundId         String       @map("round_id") @db.Uuid
+  round           Round        @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  roundPublicId   String       @map("round_public_id") @db.VarChar(24)
+  playerId        String       @map("player_id") @db.Uuid
+  player          User         @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  chosenNumber    Int          @map("chosen_number")
+  amount          Int
+  multiplier      Int          @default(70)
+  possiblePayout  Int          @map("possible_payout")
+  status          TicketStatus @default(PENDIENTE)
+  creditedPayout  Int          @default(0) @map("credited_payout")
+  payoutReference String?      @map("payout_reference") @db.VarChar(160)
+  resolvedAt      DateTime?    @map("resolved_at")
+  commitmentHash  String       @map("commitment_hash") @db.VarChar(64)
+  idempotencyKey  String       @unique @map("idempotency_key") @db.VarChar(120)
+  acceptedAt      DateTime     @default(now()) @map("accepted_at")
+  movement        Movement?    @relation("BetTicketMovement")
+  prizeMovement   Movement?    @relation("PrizeTicketMovement")
+
+  @@index([playerId, acceptedAt])
+  @@index([roundId, chosenNumber])
+  @@index([roundId, status])
+  @@map("tickets")
+}
+
+model SystemSetting {
+  key         String   @id @db.VarChar(64)
+  value       String   @db.Text
+  description String?  @db.VarChar(255)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+

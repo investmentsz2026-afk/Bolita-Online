@@ -1,0 +1,508 @@
+import { APP_CONFIG } from '../config/constants';
+
+export type UserRole = 'JUGADOR' | 'MODERADOR' | 'ADMINISTRADOR';
+export type UserStatus = 'ACTIVO' | 'BLOQUEADO';
+export type MovementType =
+  | 'RECARGA'
+  | 'RETIRO_RESERVA'
+  | 'RETIRO_PAGO'
+  | 'RETIRO_CANCELACION'
+  | 'CORRECCION_SUMA'
+  | 'CORRECCION_RESTA'
+  | 'APUESTA'
+  | 'PREMIO';
+export type MovementStatus = 'CONFIRMADO' | 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
+export type WithdrawalStatus = 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
+export type RoundStatus =
+  | 'ABIERTA'
+  | 'CERRADA_PENDIENTE'
+  | 'LIQUIDADA'
+  | 'INCIDENCIA';
+export type TicketStatus = 'PENDIENTE' | 'GANADOR' | 'SIN_PREMIO';
+
+export interface PublicRoundInfo {
+  id: string;
+  publicCode: string;
+  status: RoundStatus;
+  statusLabel: string;
+  formatVersion: string;
+  commitmentHash: string;
+  payoutMultiplier: number;
+  openedAt: string;
+  closesAt: string;
+  closedAt: string | null;
+  revealedWinningNumber: number | null;
+  revealedSecretHex: string | null;
+  revealedAt: string | null;
+  spinStartedAt: string | null;
+  spinDurationMs: number;
+  settledAt: string | null;
+  winningTicketsCount: number | null;
+  expectedTotalPayout: number | null;
+  creditedTotalPayout: number | null;
+  incidentReason: string | null;
+  verificationPreimage: string | null;
+  remainingSeconds?: number;
+}
+
+export interface PublicTableStatusResponse {
+  hasOpenRound: boolean;
+  statusLabel: string;
+  headline: string;
+  phase: number;
+  serverTime: string;
+  payoutMultiplier: number;
+  activeRound: PublicRoundInfo | null;
+  previousClosedRound: PublicRoundInfo | null;
+  latestRevealedRound: PublicRoundInfo | null;
+  incident: {
+    roundPublicCode: string | null;
+    reason: string;
+  } | null;
+  environment?: {
+    isDemo: boolean;
+    databaseName: string;
+    badgeLabel: string | null;
+  };
+}
+
+export interface PlayerTicketItem {
+  id: string;
+  ticketCode: string;
+  roundId: string;
+  roundPublicId: string;
+  roundStatus: RoundStatus;
+  roundStatusLabel: string;
+  chosenNumber: number;
+  amount: number;
+  multiplier: number;
+  possiblePayout: number;
+  status: TicketStatus;
+  statusLabel: string;
+  creditedPayout: number;
+  payoutReference: string | null;
+  resolvedAt: string | null;
+  commitmentHash: string;
+  acceptedAt: string;
+  closesAt: string;
+  revealedWinningNumber: number | null;
+  revealedSecretHex: string | null;
+  formatVersion: string;
+}
+
+export interface PublicRoundHistoryItem {
+  publicCode: string;
+  status: RoundStatus;
+  statusLabel: string;
+  formatVersion: string;
+  commitmentHash: string;
+  payoutMultiplier: number;
+  openedAt: string;
+  closesAt: string;
+  revealedAt: string | null;
+  revealedWinningNumber: number | null;
+  revealedSecretHex: string | null;
+  verificationPreimage: string | null;
+}
+
+export interface AdminRoundSummaryResponse {
+  serverTime: string;
+  round: PublicRoundInfo | null;
+  totalTickets: number;
+  totalWagered: number;
+  maxPossibleLiability: number;
+  maxExposurePerNumber?: number;
+  realOperations?: {
+    realOperationsEnabled: boolean;
+    realBetsEnabled: boolean;
+    realRechargesEnabled: boolean;
+  };
+  settlementMetrics: {
+    winningTicketsCount: number;
+    expectedTotalPayout: number;
+    creditedTotalPayout: number;
+    pendingTicketsCount: number;
+    losingTicketsCount: number;
+    hasIncident: boolean;
+    incidentReason: string | null;
+  };
+  exposureByNumber: Array<{
+    number: number;
+    ticketCount: number;
+    totalAmount: number;
+    potentialPayout: number;
+  }>;
+  recentRounds: PublicRoundInfo[];
+  incidents: PublicRoundInfo[];
+}
+
+export interface UserProfile {
+  id: string;
+  publicId: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  balance: number;
+  reservedBalance: number;
+  dailyRechargeLimit?: number;
+  createdAt: string;
+}
+
+export interface PlayerMovementItem {
+  id: string;
+  type: MovementType;
+  status: MovementStatus;
+  concept: string;
+  amount: number;
+  balanceBefore: number;
+  balanceAfter: number;
+  reservedBefore: number;
+  reservedAfter: number;
+  reference: string;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface StaffMovementItem extends PlayerMovementItem {
+  internalNote?: string | null;
+  idempotencyKey?: string;
+  withdrawalId?: string | null;
+  operationDay?: string;
+  operator?: {
+    id?: string;
+    displayName: string;
+    publicId: string;
+    role: UserRole;
+  };
+  player?: {
+    id: string;
+    publicId: string;
+    displayName: string;
+  };
+}
+
+export interface AuthMeResponse {
+  user: UserProfile;
+  csrfToken: string;
+  tableState: {
+    hasOpenRound: boolean;
+    statusLabel: string;
+    serverTime?: string;
+    activeRound?: PublicRoundInfo | null;
+    previousClosedRound?: PublicRoundInfo | null;
+  };
+  movements: PlayerMovementItem[];
+}
+
+export interface AdminPlayersResponse {
+  totalRegisteredPlayers: number;
+  matchingCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  queryPublicId: string | null;
+  players: Array<{
+    id: string;
+    publicId: string;
+    displayName: string;
+    email: string;
+    role: UserRole;
+    status: UserStatus;
+    balance: number;
+    reservedBalance: number;
+    createdAt: string;
+  }>;
+}
+
+export interface ModeratorQuotaInfo {
+  operationDay: string;
+  timezone: string;
+  serverTimeIso: string;
+  dailyLimit: number;
+  consumedToday: number;
+  remainingToday: number;
+}
+
+export interface StaffAccessResponse {
+  role: UserRole;
+  status: UserStatus;
+  displayName: string;
+  publicId: string;
+  canAccessDirectory: boolean;
+  operationDay: string;
+  timezone: string;
+  serverTimeIso: string;
+  quota: ModeratorQuotaInfo | null;
+  title: string;
+  description: string;
+  permissions: Array<{
+    code: string;
+    label: string;
+    granted: boolean;
+    note?: string;
+  }>;
+}
+
+export interface PendingWithdrawalSummary {
+  id: string;
+  amount: number;
+  status: WithdrawalStatus;
+  requestReference?: string | null;
+  paymentReference?: string | null;
+  cancelReason?: string | null;
+  internalNote?: string | null;
+  createdAt: string;
+  resolvedAt?: string | null;
+  player?: {
+    id: string;
+    publicId: string;
+    displayName: string;
+    balance: number;
+    reservedBalance: number;
+    status: UserStatus;
+  };
+  reservedBy?: {
+    displayName: string;
+    publicId: string;
+    role: UserRole;
+  };
+  resolvedBy?: {
+    displayName: string;
+    publicId: string;
+    role: UserRole;
+  } | null;
+}
+
+export interface CashierLookupResponse {
+  player: {
+    id: string;
+    publicId: string;
+    displayName: string;
+    email?: string;
+    role: UserRole;
+    status: UserStatus;
+    balance: number;
+    reservedBalance: number;
+    createdAt: string;
+  };
+  pendingWithdrawals: PendingWithdrawalSummary[];
+  recentMovements: StaffMovementItem[];
+}
+
+export interface StaffMemberItem {
+  id: string;
+  publicId: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  dailyRechargeLimit: number;
+  consumedToday: number;
+  remainingToday: number | null;
+  createdAt: string;
+}
+
+export interface AdminRoundOperationsSummaryItem {
+  publicCode: string;
+  operationDay: string;
+  status: RoundStatus;
+  statusLabel: string;
+  openedAt: string;
+  closesAt: string;
+  closedAt: string | null;
+  revealedAt: string | null;
+  settledAt: string | null;
+  revealedWinningNumber: number | null;
+  incidentReason: string | null;
+  totalTickets: number;
+  totalWagered: number;
+  winningTicketsCount: number;
+  losingTicketsCount: number;
+  pendingTicketsCount: number;
+  expectedTotalPayout: number;
+  creditedTotalPayout: number;
+  pendingPayoutAmount: number;
+  discrepancyAmount: number;
+  discrepantTicketsCount: number;
+  betMovementsAmount: number;
+  prizeMovementsAmount: number;
+  netRoundGameResult: number;
+  isOverduePending: boolean;
+  hasDiscrepancy: boolean;
+}
+
+export interface AdminOperationsSummaryResponse {
+  serverTime: string;
+  selectedDate: string;
+  currentOperationDay: string;
+  timezone: string;
+  availableDates: string[];
+  autoCloseMonitor: {
+    lastSuccessfulAutoCloseAt: string | null;
+    lastAutoCloseSource: string | null;
+    lastSettledRoundCode: string | null;
+    overduePendingCount: number;
+    overduePendingRounds: AdminRoundOperationsSummaryItem[];
+    incidentCount: number;
+    incidentRounds: AdminRoundOperationsSummaryItem[];
+  };
+  gameResult: {
+    roundsCount: number;
+    settledRoundsCount: number;
+    openRoundsCount: number;
+    pendingClosedRoundsCount: number;
+    incidentRoundsCount: number;
+    totalTickets: number;
+    totalWagered: number;
+    totalExpectedPrizes: number;
+    totalCreditedPrizes: number;
+    totalPendingPrizes: number;
+    totalDiscrepancy: number;
+    netGameResult: number;
+  };
+  cashierSummary: {
+    note: string;
+    recharges: { count: number; totalAmount: number };
+    withdrawalsReservedInPeriod: { count: number; totalAmount: number };
+    withdrawalsCurrentlyPending: { count: number; totalAmount: number };
+    withdrawalsPaid: { count: number; totalAmount: number };
+    withdrawalsCancelled: { count: number; totalAmount: number };
+    correctionsAdd: { count: number; totalAmount: number };
+    correctionsSubtract: { count: number; totalAmount: number };
+    playerCustodyTotals: {
+      playersCount: number;
+      totalAvailableBalance: number;
+      totalReservedBalance: number;
+    };
+  };
+  rounds: AdminRoundOperationsSummaryItem[];
+}
+
+export interface AdminReconciliationTicketItem {
+  id: string;
+  ticketCode: string;
+  playerPublicId: string;
+  playerDisplayName: string;
+  playerStatus: UserStatus;
+  chosenNumber: number;
+  amount: number;
+  multiplier: number;
+  possiblePayout: number;
+  status: TicketStatus;
+  statusLabel: string;
+  isWinningNumber: boolean;
+  expectedPayout: number;
+  creditedPayout: number;
+  betMovementAmount: number;
+  prizeMovementAmount: number;
+  payoutReference: string | null;
+  acceptedAt: string;
+  resolvedAt: string | null;
+  discrepancyAmount: number;
+  explainsDifference: boolean;
+  differenceReason: string | null;
+}
+
+export interface AdminRoundReconciliationDetailResponse {
+  serverTime: string;
+  round: PublicRoundInfo & {
+    operationDay: string;
+    totalTickets: number;
+    totalWagered: number;
+    betMovementsAmount: number;
+    winningTicketsCount: number;
+    losingTicketsCount: number;
+    pendingTicketsCount: number;
+    expectedTotalPayout: number;
+    creditedTotalPayout: number;
+    pendingPayoutAmount: number;
+    discrepancyAmount: number;
+    netRoundGameResult: number;
+    hasDiscrepancy: boolean;
+  };
+  discrepancyTicketsCount: number;
+  discrepancyTickets: AdminReconciliationTicketItem[];
+  tickets: AdminReconciliationTicketItem[];
+}
+
+export class ApiError extends Error {
+  status: number;
+  fieldErrors?: Record<string, string>;
+  code?: string;
+
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors?: Record<string, string>,
+    code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+    this.code = code;
+  }
+}
+
+let inMemoryCsrfToken: string | null = null;
+
+export function setInMemoryCsrfToken(token: string | null) {
+  inMemoryCsrfToken = token;
+}
+
+export async function apiRequest<T>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  headers.set('Accept', 'application/json');
+  headers.set('X-Requested-With', 'bolita-web');
+
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (inMemoryCsrfToken) {
+    headers.set('X-CSRF-Token', inMemoryCsrfToken);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${APP_CONFIG.apiBaseUrl}${endpoint}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError(
+      'No se pudo conectar con el servidor. Verifica tu conexión a internet.',
+      0,
+      undefined,
+      'NETWORK_ERROR',
+    );
+  }
+
+  let data: any = null;
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    data = await response.json().catch(() => null);
+  }
+
+  if (!response.ok) {
+    const message =
+      data?.message ||
+      (response.status === 429
+        ? 'Demasiados intentos seguidos. Espera un minuto antes de volver a intentar.'
+        : 'Ocurrió un error al procesar la solicitud.');
+    throw new ApiError(
+      Array.isArray(message) ? message[0] : message,
+      response.status,
+      data?.fieldErrors,
+      data?.code,
+    );
+  }
+
+  return data as T;
+}

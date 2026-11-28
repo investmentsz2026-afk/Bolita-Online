@@ -1,0 +1,33 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+.turbo/
+.vite/
+postgres-data/
+.pgdata/
+.vercel/
+test-results/
+
+# Claves criptográficas, certificados y almacenes de firma
+*.pem
+*.key
+*.keystore
+*.jks
+android/key.properties
+*.dump
+
+# Paquetes compilados locales (se preservan en artefactos de entrega)
+android/app/build/
+*.apk.tmp
+*.tsbuildinfo
+*load-test-*.json
+
+

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "online.bolita.app",
+      "sha256_cert_fingerprints": [
+        "63:A5:41:BE:3E:97:28:AE:1C:15:82:7D:ED:42:70:08:75:37:88:FC:D1:07:7F:B9:63:9F:91:33:6D:72:D2:C5"
+      ]
+    }
+  }
+]

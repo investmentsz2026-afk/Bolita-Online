@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bGreen" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#3FE096" />
+      <stop offset="55%" stop-color="#26C47B" />
+      <stop offset="100%" stop-color="#14965A" />
+    </linearGradient>
+    <radialGradient id="bGold" cx="36%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FFE39F" />
+      <stop offset="45%" stop-color="#F2B44C" />
+      <stop offset="100%" stop-color="#D2881C" />
+    </radialGradient>
+  </defs>
+  <rect width="192" height="192" rx="42" fill="#FAF9F5" />
+  <!-- Tallo vertical izquierdo de la b con margen amplio -->
+  <rect x="56" y="38" width="22" height="86" rx="11" fill="url(#bGreen)" />
+  <!-- Anillo circular de la b -->
+  <circle cx="100" cy="110" r="44" fill="url(#bGreen)" />
+  <circle cx="100" cy="110" r="24" fill="#FAF9F5" />
+  <!-- Bolita dorada central -->
+  <circle cx="100" cy="110" r="21" fill="url(#bGold)" />
+</svg>

@@ -33,11 +33,6 @@ import {
   RoundVerifierDialog,
 } from '../components/RoundVerifierDialog';
 import { RoundSearchModal } from '../components/RoundSearchModal';
-import {
-  BetResultNoticeData,
-  BetResultNoticeModal,
-} from '../components/BetResultNoticeModal';
-import { LiveRouletteSpinModal } from '../components/LiveRouletteSpinModal';
 import { Button } from '../components/ui/Button';
 import {
   Dialog,
@@ -124,13 +119,6 @@ export const PlayerTableTab: React.FC = () => {
   const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
   const [searchModalQuery, setSearchModalQuery] = useState<string>('');
 
-  // Modal de notificación de resultado de tu apuesta (Ganaste / Perdiste)
-  const [betResultModalData, setBetResultModalData] =
-    useState<BetResultNoticeData | null>(null);
-
-  // Modal con la ruleta en vivo girando automáticamente al terminar el tiempo
-  const [liveSpinModalOpen, setLiveSpinModalOpen] = useState<boolean>(false);
-
   const loadTableStatus = useCallback(async () => {
     try {
       const data = await apiRequest<PublicTableStatusResponse>(
@@ -167,57 +155,12 @@ export const PlayerTableTab: React.FC = () => {
         { method: 'GET' },
       );
       setMyTickets(res.tickets);
-
-      // Revisar si hay resultados de apuestas resueltas que el usuario aún no ha visto
-      if (user?.id && res.tickets && res.tickets.length > 0) {
-        const storageKey = `bolita_seen_rounds_${user.id}`;
-        let seenRounds: string[] = [];
-        try {
-          seenRounds = JSON.parse(localStorage.getItem(storageKey) || '[]');
-        } catch {
-          seenRounds = [];
-        }
-
-        const settledTickets = res.tickets.filter(
-          (t) => t.status === 'GANADOR' || t.status === 'SIN_PREMIO',
-        );
-
-        if (settledTickets.length > 0) {
-          const roundsMap = new Map<string, PlayerTicketItem[]>();
-          for (const t of settledTickets) {
-            const list = roundsMap.get(t.roundPublicId) || [];
-            list.push(t);
-            roundsMap.set(t.roundPublicId, list);
-          }
-
-          for (const [roundCode, rTickets] of roundsMap.entries()) {
-            if (!seenRounds.includes(roundCode)) {
-              const isWinner = rTickets.some(
-                (t) => t.status === 'GANADOR',
-              );
-              const totalWon = rTickets.reduce(
-                (acc, t) => acc + (t.creditedPayout || 0),
-                0,
-              );
-              const winNum = rTickets[0].revealedWinningNumber ?? null;
-              setBetResultModalData({
-                roundPublicId: roundCode,
-                winningNumber: winNum,
-                isWinner,
-                totalWon,
-                tickets: rTickets,
-              });
-              break;
-            }
-          }
-        }
-      }
     } catch (err: any) {
       toast.error(err?.message || 'No se pudieron cargar tus tickets.');
     } finally {
       setIsLoadingTickets(false);
     }
-  }, [user?.id]);
+  }, []);
 
   const loadRoundsHistory = useCallback(async () => {
     setIsLoadingHistory(true);
@@ -246,10 +189,6 @@ export const PlayerTableTab: React.FC = () => {
   useEffect(() => {
     const revCode = tableState?.latestRevealedRound?.publicCode ?? null;
     if (revCode && revCode !== lastSeenRevealedRoundRef.current) {
-      if (lastSeenRevealedRoundRef.current !== null) {
-        // Se acaba de revelar un resultado en vivo: abrir modal de la ruleta girando
-        setLiveSpinModalOpen(true);
-      }
       lastSeenRevealedRoundRef.current = revCode;
       refreshSession();
       loadMyTickets();
@@ -299,10 +238,7 @@ export const PlayerTableTab: React.FC = () => {
 
       if (diffSecs === 0 && !triggeredRollover) {
         triggeredRollover = true;
-        // Consulta el resultado oficial recién liquidado antes de desplegar la ruleta en vivo
-        loadTableStatus().then(() => {
-          setLiveSpinModalOpen(true);
-        });
+        loadTableStatus();
       }
     }, 1000);
 
@@ -403,22 +339,6 @@ export const PlayerTableTab: React.FC = () => {
     setConfirmOpen(true);
   };
 
-  const handleDismissBetResultModal = () => {
-    if (betResultModalData && user?.id) {
-      const storageKey = `bolita_seen_rounds_${user.id}`;
-      try {
-        const seenRounds: string[] = JSON.parse(
-          localStorage.getItem(storageKey) || '[]',
-        );
-        if (!seenRounds.includes(betResultModalData.roundPublicId)) {
-          seenRounds.push(betResultModalData.roundPublicId);
-          localStorage.setItem(storageKey, JSON.stringify(seenRounds));
-        }
-      } catch { }
-      setBetResultModalData(null);
-    }
-  };
-
   /**
    * Si se perdió la conexión tras pulsar confirmar, muestra «Verificando tu jugada»
    * y consulta en el servidor si se emitió el ticket antes de permitir otra confirmación.
@@ -500,6 +420,7 @@ export const PlayerTableTab: React.FC = () => {
       toast.success(
         `Ticket ${res.ticket.ticketCode} emitido al número ${res.ticket.chosenNumber}`,
       );
+      window.dispatchEvent(new CustomEvent('bolita:tickets-updated'));
       await Promise.all([refreshSession(), loadTableStatus(), loadMyTickets()]);
     } catch (err: any) {
       if (err instanceof ApiError && err.code === 'NETWORK_ERROR') {
@@ -1827,36 +1748,6 @@ export const PlayerTableTab: React.FC = () => {
         onOpenVerifier={(target) => {
           setVerifierTarget(target);
           setVerifierOpen(true);
-        }}
-      />
-
-      {/* Modal de notificación automática si el usuario ganó o perdió su última apuesta resuelta */}
-      <BetResultNoticeModal
-        open={Boolean(betResultModalData)}
-        onClose={handleDismissBetResultModal}
-        data={betResultModalData}
-      />
-
-      {/* Modal de ruleta en vivo girando automáticamente al terminar el tiempo */}
-      <LiveRouletteSpinModal
-        open={liveSpinModalOpen}
-        onClose={() => setLiveSpinModalOpen(false)}
-        round={tableState?.latestRevealedRound ?? null}
-        serverOffsetMs={serverOffsetMs}
-        myTickets={myTickets}
-        onOpenVerifier={() => {
-          const lr = tableState?.latestRevealedRound;
-          if (lr && lr.revealedWinningNumber !== null && lr.revealedSecretHex) {
-            setVerifierTarget({
-              roundCode: lr.publicCode,
-              formatVersion: lr.formatVersion,
-              commitmentHash: lr.commitmentHash,
-              winningNumber: lr.revealedWinningNumber,
-              secretHex: lr.revealedSecretHex,
-              revealedAt: lr.closesAt,
-            });
-            setVerifierOpen(true);
-          }
         }}
       />
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Link,
   NavLink,
@@ -33,7 +33,13 @@ import {
   buildWhatsAppUrl,
 } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
-import { PlayerMovementItem } from '../lib/api';
+import {
+  apiRequest,
+  PlayerMovementItem,
+  PlayerTicketItem,
+  PublicRoundInfo,
+  PublicTableStatusResponse,
+} from '../lib/api';
 import { formatDateTime, formatShortDate } from '../lib/utils';
 import { BrandLogo } from '../components/BrandLogo';
 import { CopyPlayerIdButton } from '../components/CopyPlayerIdButton';
@@ -41,6 +47,15 @@ import {
   CoinActionType,
   WhatsAppCoinsModal,
 } from '../components/WhatsAppCoinsModal';
+import { LiveRouletteSpinModal } from '../components/LiveRouletteSpinModal';
+import {
+  BetResultNoticeData,
+  BetResultNoticeModal,
+} from '../components/BetResultNoticeModal';
+import {
+  RoundVerificationTarget,
+  RoundVerifierDialog,
+} from '../components/RoundVerifierDialog';
 import { Button } from '../components/ui/Button';
 
 export const PlayerLayout: React.FC = () => {
@@ -48,6 +63,194 @@ export const PlayerLayout: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalAction, setModalAction] = useState<CoinActionType>('RECARGAR');
   const [isCoinsBouncing, setIsCoinsBouncing] = useState(false);
+
+  // Estado GLOBAL del sorteo, tickets y modales con máxima prioridad en toda la app
+  const [tableState, setTableState] = useState<PublicTableStatusResponse | null>(null);
+  const [serverOffsetMs, setServerOffsetMs] = useState<number>(0);
+  const [remainingSecs, setRemainingSecs] = useState<number>(0);
+  const [myTickets, setMyTickets] = useState<PlayerTicketItem[]>([]);
+  const [liveSpinModalOpen, setLiveSpinModalOpen] = useState<boolean>(false);
+  const [liveSpinRound, setLiveSpinRound] = useState<PublicRoundInfo | null>(null);
+  const [betResultModalData, setBetResultModalData] = useState<BetResultNoticeData | null>(null);
+  const [verifierOpen, setVerifierOpen] = useState<boolean>(false);
+  const [verifierTarget, setVerifierTarget] = useState<RoundVerificationTarget | null>(null);
+  const lastSeenRevealedRef = useRef<string | null>(null);
+
+  const loadTableStatus = useCallback(async () => {
+    try {
+      const data = await apiRequest<PublicTableStatusResponse>('/table/status', { method: 'GET' });
+      setTableState(data);
+      if (data.serverTime) {
+        const srvMs = new Date(data.serverTime).getTime();
+        if (!Number.isNaN(srvMs)) {
+          const offset = srvMs - Date.now();
+          setServerOffsetMs(offset);
+          if (data.activeRound) {
+            const closeMs = new Date(data.activeRound.closesAt).getTime();
+            const secs = Math.max(0, Math.floor((closeMs - srvMs) / 1000));
+            setRemainingSecs(secs);
+          } else {
+            setRemainingSecs(0);
+          }
+        }
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const loadMyTickets = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const res = await apiRequest<{ tickets: PlayerTicketItem[] }>('/table/tickets/my', { method: 'GET' });
+      setMyTickets(res.tickets);
+
+      const storageKey = `bolita_seen_rounds_${user.id}`;
+      let seenRounds: string[] = [];
+      try {
+        seenRounds = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch {
+        seenRounds = [];
+      }
+
+      const settledTickets = (res.tickets || []).filter(
+        (t) => t.status === 'GANADOR' || t.status === 'SIN_PREMIO',
+      );
+
+      if (settledTickets.length > 0) {
+        const roundsMap = new Map<string, PlayerTicketItem[]>();
+        for (const t of settledTickets) {
+          const list = roundsMap.get(t.roundPublicId) || [];
+          list.push(t);
+          roundsMap.set(t.roundPublicId, list);
+        }
+
+        for (const [roundCode, rTickets] of roundsMap.entries()) {
+          if (!seenRounds.includes(roundCode)) {
+            const isWinner = rTickets.some((t) => t.status === 'GANADOR');
+            const totalWon = rTickets.reduce(
+              (acc, t) => acc + (t.creditedPayout || 0),
+              0,
+            );
+            const winNum = rTickets[0].revealedWinningNumber ?? null;
+            setBetResultModalData({
+              roundPublicId: roundCode,
+              winningNumber: winNum,
+              isWinner,
+              totalWon,
+              tickets: rTickets,
+            });
+            break;
+          }
+        }
+      }
+    } catch {
+      // Ignora errores temporales de conexión
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadTableStatus();
+    loadMyTickets();
+  }, [loadTableStatus, loadMyTickets]);
+
+  // Si se emite un ticket en cualquier pestaña, sincronizar inmediatamente
+  useEffect(() => {
+    const handleTicketsUpdated = () => {
+      loadMyTickets();
+      loadTableStatus();
+    };
+    window.addEventListener('bolita:tickets-updated', handleTicketsUpdated);
+    return () => {
+      window.removeEventListener('bolita:tickets-updated', handleTicketsUpdated);
+    };
+  }, [loadMyTickets, loadTableStatus]);
+
+  // Polling suave y actualización al volver el foco a la aplicación
+  useEffect(() => {
+    const pollInterval = setInterval(() => {
+      loadTableStatus();
+    }, 10_000);
+
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadTableStatus();
+        loadMyTickets();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+    return () => {
+      clearInterval(pollInterval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, [loadTableStatus, loadMyTickets]);
+
+  // Si se acaba de liquidar una ronda, abrir el modal de ruleta en vivo prioritario
+  useEffect(() => {
+    const rev = tableState?.latestRevealedRound;
+    if (rev && rev.publicCode && rev.publicCode !== lastSeenRevealedRef.current) {
+      if (lastSeenRevealedRef.current !== null && rev.revealedWinningNumber !== null) {
+        setLiveSpinRound(rev);
+        setLiveSpinModalOpen(true);
+      }
+      lastSeenRevealedRef.current = rev.publicCode;
+      refreshSession();
+      loadMyTickets();
+    }
+  }, [tableState?.latestRevealedRound, refreshSession, loadMyTickets]);
+
+  // Reloj regresivo global sincronizado con el servidor
+  useEffect(() => {
+    if (!tableState?.activeRound) {
+      setRemainingSecs(0);
+      return;
+    }
+    const closesAtMs = new Date(tableState.activeRound.closesAt).getTime();
+    let triggeredRollover = false;
+
+    const interval = setInterval(() => {
+      const estimatedServerNow = Date.now() + serverOffsetMs;
+      const diffSecs = Math.max(
+        0,
+        Math.floor((closesAtMs - estimatedServerNow) / 1000),
+      );
+      setRemainingSecs(diffSecs);
+
+      if (diffSecs === 0 && !triggeredRollover) {
+        triggeredRollover = true;
+        loadTableStatus().then((freshData) => {
+          if (
+            freshData?.latestRevealedRound &&
+            freshData.latestRevealedRound.revealedWinningNumber !== null
+          ) {
+            setLiveSpinRound(freshData.latestRevealedRound);
+            setLiveSpinModalOpen(true);
+          }
+        });
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [tableState?.activeRound, serverOffsetMs, loadTableStatus]);
+
+  const handleDismissBetResultModal = () => {
+    if (betResultModalData && user?.id) {
+      const storageKey = `bolita_seen_rounds_${user.id}`;
+      try {
+        const seenRounds: string[] = JSON.parse(
+          localStorage.getItem(storageKey) || '[]',
+        );
+        if (!seenRounds.includes(betResultModalData.roundPublicId)) {
+          seenRounds.push(betResultModalData.roundPublicId);
+          localStorage.setItem(storageKey, JSON.stringify(seenRounds));
+        }
+      } catch {}
+      setBetResultModalData(null);
+    }
+  };
 
   useEffect(() => {
     const handleCoinsArrived = () => {
@@ -243,6 +446,43 @@ export const PlayerLayout: React.FC = () => {
         actionType={modalAction}
         publicId={user.publicId}
         availableBalance={user.balance}
+      />
+
+      {/* Modal GLOBAL de Ruleta en Vivo: se muestra en Inicio, Mesa, Movimientos o Perfil */}
+      <LiveRouletteSpinModal
+        open={liveSpinModalOpen}
+        onClose={() => setLiveSpinModalOpen(false)}
+        round={liveSpinRound || tableState?.latestRevealedRound || null}
+        serverOffsetMs={serverOffsetMs}
+        myTickets={myTickets}
+        onOpenVerifier={() => {
+          const lr = liveSpinRound || tableState?.latestRevealedRound;
+          if (lr && lr.revealedWinningNumber !== null && lr.revealedSecretHex) {
+            setVerifierTarget({
+              roundCode: lr.publicCode,
+              formatVersion: lr.formatVersion,
+              commitmentHash: lr.commitmentHash,
+              winningNumber: lr.revealedWinningNumber,
+              secretHex: lr.revealedSecretHex,
+              revealedAt: lr.closesAt,
+            });
+            setVerifierOpen(true);
+          }
+        }}
+      />
+
+      {/* Modal GLOBAL de Notificación de Ganaste / Perdiste con fuegos artificiales y cobro de monedas */}
+      <BetResultNoticeModal
+        open={Boolean(betResultModalData) && !liveSpinModalOpen}
+        onClose={handleDismissBetResultModal}
+        data={betResultModalData}
+      />
+
+      {/* Diálogo verificador SHA-256 en el navegador accesible globalmente */}
+      <RoundVerifierDialog
+        open={verifierOpen}
+        onOpenChange={setVerifierOpen}
+        target={verifierTarget}
       />
     </div>
   );

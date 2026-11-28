@@ -50,8 +50,12 @@ const NUMBER_RANGES = [
 
 function formatCountdownMMSS(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -98,6 +102,10 @@ export const PlayerTableTab: React.FC = () => {
     [],
   );
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(false);
+  const [historyFilterHour, setHistoryFilterHour] = useState<string>('TODAS');
+  const [historyFilterSearch, setHistoryFilterSearch] = useState<string>('');
+  const [selectedRoundDetail, setSelectedRoundDetail] =
+    useState<PublicRoundHistoryItem | null>(null);
 
   // Verificador criptográfico SHA-256 en el navegador
   const [verifierTarget, setVerifierTarget] =
@@ -541,6 +549,11 @@ export const PlayerTableTab: React.FC = () => {
               className="mt-0.5 block text-xl font-extrabold text-petrol tabular-nums"
             >
               {activeRound ? formatCountdownMMSS(remainingSecs) : '00:00'}
+            </span>
+            <span className="block text-[10px] font-bold text-petrol-muted tabular-nums">
+              {activeRound?.closesAt
+                ? `Cierre: ${new Date(activeRound.closesAt).toLocaleTimeString('es-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: true })} (Hora EE.UU.)`
+                : 'Ronda de 1 hora'}
             </span>
           </div>
 
@@ -1190,11 +1203,10 @@ export const PlayerTableTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h1 className="text-base font-extrabold text-petrol">
-                Historial de Resultados
+                Historial de Resultados por Hora
               </h1>
               <p className="text-xs font-medium text-petrol-muted">
-                Rondas cerradas con su número ganador oficial y verificación
-                criptográfica SHA-256.
+                Resultados oficiales con hora de EE.UU. y lista real de ganadores.
               </p>
             </div>
             <Button
@@ -1214,6 +1226,68 @@ export const PlayerTableTab: React.FC = () => {
             </Button>
           </div>
 
+          {/* Filtros por Hora y Búsqueda */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 pb-1">
+            <div className="flex items-center gap-1.5 rounded-xl border border-ivory-border bg-ivory px-3 py-1.5">
+              <Clock className="h-4 w-4 text-petrol-muted shrink-0" />
+              <div className="min-w-0 flex-1">
+                <label htmlFor="history-hour-select" className="block text-[10px] font-bold text-petrol-muted">
+                  Filtrar por hora (EE.UU.)
+                </label>
+                <select
+                  id="history-hour-select"
+                  value={historyFilterHour}
+                  onChange={(e) => setHistoryFilterHour(e.target.value)}
+                  className="w-full bg-transparent text-xs font-extrabold text-petrol outline-none cursor-pointer"
+                >
+                  <option value="TODAS">Todas las horas</option>
+                  {Array.from(
+                    new Set(
+                      roundsHistory.map((r) => {
+                        const d = new Date(r.closesAt || r.revealedAt || '');
+                        return d.toLocaleTimeString('en-US', {
+                          timeZone: 'America/New_York',
+                          hour: 'numeric',
+                          hour12: true,
+                        });
+                      }),
+                    ),
+                  ).map((hourLabel) => (
+                    <option key={hourLabel} value={hourLabel}>
+                      {hourLabel} (Hora EE.UU.)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 rounded-xl border border-ivory-border bg-ivory px-3 py-1.5">
+              <Hash className="h-4 w-4 text-petrol-muted shrink-0" />
+              <div className="min-w-0 flex-1">
+                <label htmlFor="history-search-input" className="block text-[10px] font-bold text-petrol-muted">
+                  Buscar por número o ronda
+                </label>
+                <input
+                  id="history-search-input"
+                  type="text"
+                  placeholder="Ej. 82 o RD-XXXX"
+                  value={historyFilterSearch}
+                  onChange={(e) => setHistoryFilterSearch(e.target.value)}
+                  className="w-full bg-transparent text-xs font-extrabold text-petrol outline-none placeholder:text-petrol-muted/60"
+                />
+              </div>
+              {historyFilterSearch && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryFilterSearch('')}
+                  className="text-[10px] font-bold text-petrol-muted hover:text-petrol"
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          </div>
+
           {isLoadingHistory ? (
             <div className="py-8 text-center text-xs font-bold text-petrol-muted">
               Cargando historial de rondas...
@@ -1229,65 +1303,226 @@ export const PlayerTableTab: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {roundsHistory.map((r) => (
-                <article
-                  key={r.publicCode}
-                  data-testid={`history-round-${r.publicCode}`}
-                  className="overflow-hidden rounded-2xl border border-ivory-border bg-ivory p-3 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-3">
+              {roundsHistory
+                .filter((r) => {
+                  if (historyFilterHour !== 'TODAS') {
+                    const d = new Date(r.closesAt || r.revealedAt || '');
+                    const hourLabel = d.toLocaleTimeString('en-US', {
+                      timeZone: 'America/New_York',
+                      hour: 'numeric',
+                      hour12: true,
+                    });
+                    if (hourLabel !== historyFilterHour) return false;
+                  }
+                  if (historyFilterSearch.trim()) {
+                    const query = historyFilterSearch.trim().toLowerCase();
+                    const winMatch = String(r.revealedWinningNumber) === query;
+                    const codeMatch = r.publicCode.toLowerCase().includes(query);
+                    if (!winMatch && !codeMatch) return false;
+                  }
+                  return true;
+                })
+                .map((r) => {
+                  const opensEst = new Date(r.openedAt).toLocaleTimeString('en-US', {
+                    timeZone: 'America/New_York',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true,
+                  });
+                  const closesEst = new Date(r.closesAt).toLocaleTimeString('en-US', {
+                    timeZone: 'America/New_York',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true,
+                  });
+                  const winnersTotal = r.winnersCount ?? (r.winners?.length || 0);
+
+                  return (
+                    <article
+                      key={r.publicCode}
+                      data-testid={`history-round-${r.publicCode}`}
+                      className="overflow-hidden rounded-2xl border border-ivory-border bg-ivory p-3.5 space-y-2.5 shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <span
+                            data-testid={`history-winner-${r.publicCode}`}
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-petrol bg-gold text-lg font-black text-petrol-deep tabular-nums shadow-sm"
+                          >
+                            #{r.revealedWinningNumber}
+                          </span>
+                          <div>
+                            <span className="block text-sm font-extrabold text-petrol tabular-nums">
+                              Ronda {r.publicCode}
+                            </span>
+                            <span className="block text-[11px] font-bold text-petrol-muted tabular-nums">
+                              Horario: {opensEst} – {closesEst} (EE.UU.)
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${
+                              winnersTotal > 0
+                                ? 'border-mint-border bg-mint text-forest'
+                                : 'border-ivory-border bg-white text-petrol-muted'
+                            }`}
+                          >
+                            {winnersTotal > 0
+                              ? `🏆 ${winnersTotal} ganador${winnersTotal > 1 ? 'es' : ''}`
+                              : '0 ganadores'}
+                          </span>
+                          {winnersTotal > 0 && r.creditedTotalPayout ? (
+                            <span className="block text-[10px] font-extrabold text-forest tabular-nums">
+                              {r.creditedTotalPayout} monedas pagadas
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ivory-border pt-2 text-[11px] text-petrol-muted">
+                        <span className="min-w-0 flex-1 truncate font-mono text-[10px]">
+                          SHA-256: {r.commitmentHash}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            onClick={() => setSelectedRoundDetail(r)}
+                            className="h-8 text-xs font-bold"
+                          >
+                            <Award className="h-3.5 w-3.5" />
+                            <span>Ver ganadores</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              openVerifier({
+                                roundCode: r.publicCode,
+                                formatVersion: r.formatVersion,
+                                commitmentHash: r.commitmentHash,
+                                winningNumber: r.revealedWinningNumber ?? 0,
+                                secretHex: r.revealedSecretHex ?? '',
+                                revealedAt: r.revealedAt,
+                              })
+                            }
+                            data-testid={`btn-verify-history-${r.publicCode}`}
+                            className="h-8 text-xs"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5 text-forest" />
+                            <span>Verificar</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+            </div>
+          )}
+
+          {/* Diálogo Modal con la Lista Real de Ganadores de la Ronda */}
+          <Dialog
+            open={Boolean(selectedRoundDetail)}
+            onOpenChange={(open) => {
+              if (!open) setSelectedRoundDetail(null);
+            }}
+          >
+            <DialogContent>
+              <DialogTitle>
+                Detalles y Ganadores de Ronda {selectedRoundDetail?.publicCode}
+              </DialogTitle>
+              <DialogDescription>
+                Información oficial registrada en la base de datos al cierre de la hora.
+              </DialogDescription>
+
+              {selectedRoundDetail && (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between rounded-xl border border-ivory-border bg-ivory p-3">
                     <div className="flex items-center gap-2.5">
-                      <span
-                        data-testid={`history-winner-${r.publicCode}`}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-petrol bg-gold text-base font-black text-petrol-deep tabular-nums"
-                      >
-                        #{r.revealedWinningNumber}
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-petrol bg-gold text-base font-black text-petrol-deep tabular-nums">
+                        #{selectedRoundDetail.revealedWinningNumber}
                       </span>
                       <div>
-                        <span className="block text-sm font-extrabold text-petrol tabular-nums">
-                          Ronda {r.publicCode}
+                        <span className="block text-xs font-extrabold text-petrol">
+                          Número Ganador Oficial
                         </span>
-                        <span className="block text-[11px] font-bold text-petrol-muted tabular-nums">
-                          Revelada:{' '}
-                          {formatDateTime(r.revealedAt || r.closesAt)}
+                        <span className="block text-[11px] font-bold text-petrol-muted">
+                          Cierre: {new Date(selectedRoundDetail.closesAt).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true })} (Hora EE.UU.)
                         </span>
                       </div>
                     </div>
 
-                    <span className="rounded-full border border-mint-border bg-mint px-2.5 py-0.5 text-[10px] font-extrabold text-forest">
-                      Verificada SHA-256
-                    </span>
+                    <div className="text-right">
+                      <span className="block text-xs font-extrabold text-forest tabular-nums">
+                        {selectedRoundDetail.creditedTotalPayout ?? 0} monedas
+                      </span>
+                      <span className="block text-[10px] font-bold text-petrol-muted">
+                        Total acreditado
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ivory-border pt-2 text-[11px] text-petrol-muted">
-                    <span className="min-w-0 flex-1 truncate font-mono">
-                      Huella: {r.commitmentHash}
-                    </span>
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-petrol-muted mb-2">
+                      Usuarios Ganadores ({selectedRoundDetail.winners?.length || 0})
+                    </h3>
+
+                    {selectedRoundDetail.winners && selectedRoundDetail.winners.length > 0 ? (
+                      <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                        {selectedRoundDetail.winners.map((w, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between rounded-xl border border-ivory-border bg-white p-2.5 shadow-xs"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-xs font-extrabold text-petrol truncate">
+                                {w.playerName}
+                              </span>
+                              <span className="block font-mono text-[10px] text-petrol-muted">
+                                {w.playerPublicId} · Ticket {w.ticketCode}
+                              </span>
+                            </div>
+                            <div className="text-right pl-2 shrink-0">
+                              <span className="block text-xs font-black text-forest tabular-nums">
+                                +{w.prize} monedas
+                              </span>
+                              <span className="block text-[10px] text-petrol-muted tabular-nums">
+                                Jugó {w.amount}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-4 text-center text-xs font-bold text-petrol-muted">
+                        Ningún jugador acertó el número #{selectedRoundDetail.revealedWinningNumber} en esta ronda.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-ivory-border bg-ivory p-2.5 text-[11px] space-y-1 font-mono text-petrol-muted break-all">
+                    <span className="font-bold text-petrol block font-sans">Huella SHA-256 pre-apuestas:</span>
+                    <span>{selectedRoundDetail.commitmentHash}</span>
+                  </div>
+
+                  <div className="flex justify-end pt-2">
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        openVerifier({
-                          roundCode: r.publicCode,
-                          formatVersion: r.formatVersion,
-                          commitmentHash: r.commitmentHash,
-                          winningNumber: r.revealedWinningNumber ?? 0,
-                          secretHex: r.revealedSecretHex ?? '',
-                          revealedAt: r.revealedAt,
-                        })
-                      }
-                      data-testid={`btn-verify-history-${r.publicCode}`}
+                      onClick={() => setSelectedRoundDetail(null)}
                     >
-                      <ShieldCheck className="h-3.5 w-3.5 text-forest" />
-                      <span>Verificar ronda</span>
+                      Cerrar
                     </Button>
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </section>
       )}
 

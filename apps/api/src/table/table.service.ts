@@ -1248,30 +1248,80 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
       take: Math.min(50, Math.max(1, limit)),
     });
 
+    const roundIds = rounds.map((r) => r.id);
+    const winningTickets = await this.prisma.ticket.findMany({
+      where: {
+        roundId: { in: roundIds },
+        status: TicketStatus.GANADOR,
+      },
+      select: {
+        roundId: true,
+        ticketCode: true,
+        amount: true,
+        creditedPayout: true,
+        player: {
+          select: {
+            displayName: true,
+            publicId: true,
+          },
+        },
+      },
+      orderBy: { creditedPayout: 'desc' },
+    });
+
+    const winnersByRound = new Map<
+      string,
+      Array<{
+        ticketCode: string;
+        playerName: string;
+        playerPublicId: string;
+        amount: number;
+        prize: number;
+      }>
+    >();
+
+    for (const t of winningTickets) {
+      const list = winnersByRound.get(t.roundId) || [];
+      list.push({
+        ticketCode: t.ticketCode,
+        playerName: t.player.displayName,
+        playerPublicId: t.player.publicId,
+        amount: t.amount,
+        prize: t.creditedPayout,
+      });
+      winnersByRound.set(t.roundId, list);
+    }
+
     return {
       serverTime: this.clock.now().toISOString(),
-      rounds: rounds.map((r) => ({
-        publicCode: r.publicCode,
-        status: r.status,
-        statusLabel: this.formatRoundStatusLabel(r.status),
-        formatVersion: r.formatVersion,
-        commitmentHash: r.commitmentHash,
-        payoutMultiplier: r.payoutMultiplier,
-        openedAt: r.openedAt.toISOString(),
-        closesAt: r.closesAt.toISOString(),
-        revealedAt: r.revealedAt ? r.revealedAt.toISOString() : null,
-        revealedWinningNumber: r.revealedWinningNumber,
-        revealedSecretHex: r.revealedSecretHex,
-        verificationPreimage:
-          r.revealedWinningNumber !== null && r.revealedSecretHex !== null
-            ? buildCommitmentPreimage({
-                formatVersion: r.formatVersion,
-                roundPublicCode: r.publicCode,
-                winningNumber: r.revealedWinningNumber,
-                secretHex: r.revealedSecretHex,
-              })
-            : null,
-      })),
+      rounds: rounds.map((r) => {
+        const roundWinners = winnersByRound.get(r.id) || [];
+        return {
+          publicCode: r.publicCode,
+          status: r.status,
+          statusLabel: this.formatRoundStatusLabel(r.status),
+          formatVersion: r.formatVersion,
+          commitmentHash: r.commitmentHash,
+          payoutMultiplier: r.payoutMultiplier,
+          openedAt: r.openedAt.toISOString(),
+          closesAt: r.closesAt.toISOString(),
+          revealedAt: r.revealedAt ? r.revealedAt.toISOString() : null,
+          revealedWinningNumber: r.revealedWinningNumber,
+          revealedSecretHex: r.revealedSecretHex,
+          winnersCount: r.winningTicketsCount ?? roundWinners.length,
+          creditedTotalPayout: r.creditedTotalPayout ?? 0,
+          winners: roundWinners,
+          verificationPreimage:
+            r.revealedWinningNumber !== null && r.revealedSecretHex !== null
+              ? buildCommitmentPreimage({
+                  formatVersion: r.formatVersion,
+                  roundPublicCode: r.publicCode,
+                  winningNumber: r.revealedWinningNumber,
+                  secretHex: r.revealedSecretHex,
+                })
+              : null,
+        };
+      }),
     };
   }
 

@@ -90,6 +90,14 @@ export interface PlayerTicketItem {
   formatVersion: string;
 }
 
+export interface PublicRoundWinnerItem {
+  ticketCode: string;
+  playerName: string;
+  playerPublicId: string;
+  amount: number;
+  prize: number;
+}
+
 export interface PublicRoundHistoryItem {
   publicCode: string;
   status: RoundStatus;
@@ -103,6 +111,9 @@ export interface PublicRoundHistoryItem {
   revealedWinningNumber: number | null;
   revealedSecretHex: string | null;
   verificationPreimage: string | null;
+  winnersCount?: number;
+  creditedTotalPayout?: number;
+  winners?: PublicRoundWinnerItem[];
 }
 
 export interface AdminRoundSummaryResponse {

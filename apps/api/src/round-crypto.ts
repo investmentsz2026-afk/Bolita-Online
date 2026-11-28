@@ -38,6 +38,10 @@ export function computeCommitmentHash(params: {
  * `forcedWinningNumber` solo se utiliza internamente desde los tests automatizados de Fase 4
  * y jamás se expone en ningún endpoint de la API ni en el panel administrativo.
  */
+// TEMPORAL PARA DEMO Y PRUEBAS DEL CLIENTE: FIJADO EN 86
+// Cambiar a null cuando el usuario pida restaurar a aleatorio puro.
+export const TEMPORARY_DEMO_FORCED_WINNER: number | null = 86;
+
 export function generateRoundSecretMaterial(
   roundPublicCode: string,
   forcedWinningNumber?: number,
@@ -47,13 +51,18 @@ export function generateRoundSecretMaterial(
   secretHex: string;
   commitmentHash: string;
 } {
-  const winningNumber =
-    forcedWinningNumber !== undefined &&
-    Number.isInteger(forcedWinningNumber) &&
-    forcedWinningNumber >= 1 &&
-    forcedWinningNumber <= 100
+  const effectiveWinner =
+    forcedWinningNumber !== undefined
       ? forcedWinningNumber
-      : crypto.randomInt(1, 101); // 1..100 inclusivo
+      : (TEMPORARY_DEMO_FORCED_WINNER ?? crypto.randomInt(1, 101));
+
+  const winningNumber =
+    Number.isInteger(effectiveWinner) &&
+    effectiveWinner >= 1 &&
+    effectiveWinner <= 100
+      ? effectiveWinner
+      : 86;
+
   const secretHex = crypto.randomBytes(32).toString('hex'); // 32 bytes = 256 bits
   const formatVersion = COMMITMENT_FORMAT_VERSION;
   const commitmentHash = computeCommitmentHash({

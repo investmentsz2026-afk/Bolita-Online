@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Link,
   NavLink,
@@ -47,6 +47,20 @@ export const PlayerLayout: React.FC = () => {
   const { user, isRefreshing, refreshSession } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalAction, setModalAction] = useState<CoinActionType>('RECARGAR');
+  const [isCoinsBouncing, setIsCoinsBouncing] = useState(false);
+
+  useEffect(() => {
+    const handleCoinsArrived = () => {
+      setIsCoinsBouncing(true);
+      refreshSession();
+      setTimeout(() => setIsCoinsBouncing(false), 1400);
+    };
+
+    window.addEventListener('bolita:coins-arrived', handleCoinsArrived);
+    return () => {
+      window.removeEventListener('bolita:coins-arrived', handleCoinsArrived);
+    };
+  }, [refreshSession]);
 
   if (!user) return null;
 
@@ -130,17 +144,27 @@ export const PlayerLayout: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Monedas del usuario visibles permanentemente en el encabezado */}
+            {/* Monedas del usuario visibles permanentemente en el encabezado con animación de llegada */}
             <button
+              id="header-coins-badge"
               type="button"
               onClick={() => {
                 setModalAction('RECARGAR');
                 setModalOpen(true);
               }}
               title="Tu saldo disponible · Toca para recargar o retirar monedas"
-              className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-gold-edge/50 bg-gold-light/40 px-2.5 py-1 text-xs font-black text-petrol transition-all hover:bg-gold-light hover:border-gold cursor-pointer shadow-xs active:scale-95"
+              className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-black text-petrol transition-all cursor-pointer shadow-xs active:scale-95 ${
+                isCoinsBouncing
+                  ? 'scale-125 border-gold bg-gold ring-4 ring-gold/60 text-petrol-deep animate-bounce'
+                  : 'border-gold-edge/50 bg-gold-light/40 hover:bg-gold-light hover:border-gold'
+              }`}
             >
-              <Coins className="h-4 w-4 text-gold-dark shrink-0" aria-hidden="true" />
+              <Coins
+                className={`h-4 w-4 shrink-0 transition-transform ${
+                  isCoinsBouncing ? 'text-petrol-deep scale-125' : 'text-gold-dark'
+                }`}
+                aria-hidden="true"
+              />
               <span className="tabular-nums font-black text-forest text-sm">
                 {user.balance}
               </span>

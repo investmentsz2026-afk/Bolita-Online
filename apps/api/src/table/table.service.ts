@@ -1329,23 +1329,61 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
    * Consulta pública de una ronda específica por su `publicCode`.
    * Una vez publicado el resultado, cualquier cliente que consulte esa ronda recibe exactamente el mismo resultado.
    */
-  async getPublicRoundByCode(roundPublicCode: string) {
+  async getPublicRoundByCode(queryCodeOrHash: string) {
     await this.ensureActiveRound();
 
-    const clean = roundPublicCode.trim().toUpperCase();
-    const round = await this.prisma.round.findUnique({
-      where: { publicCode: clean },
+    const clean = queryCodeOrHash.trim();
+    const cleanUpper = clean.toUpperCase();
+    const cleanLower = clean.toLowerCase();
+
+    const round = await this.prisma.round.findFirst({
+      where: {
+        OR: [
+          { publicCode: cleanUpper },
+          { publicCode: `RD-${cleanUpper.replace(/^RD-/, '')}` },
+          { commitmentHash: cleanLower },
+          { commitmentHash: { startsWith: cleanLower } },
+        ],
+      },
+      include: {
+        tickets: {
+          where: { status: TicketStatus.GANADOR },
+          select: {
+            ticketCode: true,
+            amount: true,
+            creditedPayout: true,
+            player: {
+              select: {
+                displayName: true,
+                publicId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!round) {
       throw new NotFoundException({
-        message: `No se encontró la ronda «${clean}».`,
+        message: `No se encontró ninguna ronda con el código o huella «${clean}».`,
       });
     }
 
+    const roundDto = this.toPublicRoundDto(round);
+    const winners = (round.tickets || []).map((t) => ({
+      ticketCode: t.ticketCode,
+      playerName: t.player.displayName,
+      playerPublicId: t.player.publicId,
+      amount: t.amount,
+      prize: t.creditedPayout,
+    }));
+
     return {
       serverTime: this.clock.now().toISOString(),
-      round: this.toPublicRoundDto(round),
+      round: {
+        ...roundDto,
+        winners,
+      },
     };
   }
 

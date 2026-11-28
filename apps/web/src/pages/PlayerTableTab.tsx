@@ -12,6 +12,7 @@ import {
   History as HistoryIcon,
   Loader2,
   RefreshCw,
+  Search,
   ShieldCheck,
   Ticket as TicketIcon,
 } from 'lucide-react';
@@ -31,6 +32,11 @@ import {
   RoundVerificationTarget,
   RoundVerifierDialog,
 } from '../components/RoundVerifierDialog';
+import { RoundSearchModal } from '../components/RoundSearchModal';
+import {
+  BetResultNoticeData,
+  BetResultNoticeModal,
+} from '../components/BetResultNoticeModal';
 import { Button } from '../components/ui/Button';
 import {
   Dialog,
@@ -113,6 +119,14 @@ export const PlayerTableTab: React.FC = () => {
   const [verifierOpen, setVerifierOpen] = useState<boolean>(false);
   const lastSeenRevealedRoundRef = useRef<string | null>(null);
 
+  // Modal de búsqueda de sorteo por ID o Hash
+  const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
+  const [searchModalQuery, setSearchModalQuery] = useState<string>('');
+
+  // Modal de notificación de resultado de tu apuesta (Ganaste / Perdiste)
+  const [betResultModalData, setBetResultModalData] =
+    useState<BetResultNoticeData | null>(null);
+
   const loadTableStatus = useCallback(async () => {
     try {
       const data = await apiRequest<PublicTableStatusResponse>(
@@ -149,12 +163,57 @@ export const PlayerTableTab: React.FC = () => {
         { method: 'GET' },
       );
       setMyTickets(res.tickets);
+
+      // Revisar si hay resultados de apuestas resueltas que el usuario aún no ha visto
+      if (user?.id && res.tickets && res.tickets.length > 0) {
+        const storageKey = `bolita_seen_rounds_${user.id}`;
+        let seenRounds: string[] = [];
+        try {
+          seenRounds = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        } catch {
+          seenRounds = [];
+        }
+
+        const settledTickets = res.tickets.filter(
+          (t) => t.status === 'GANADOR' || t.status === 'SIN_PREMIO',
+        );
+
+        if (settledTickets.length > 0) {
+          const roundsMap = new Map<string, PlayerTicketItem[]>();
+          for (const t of settledTickets) {
+            const list = roundsMap.get(t.roundPublicId) || [];
+            list.push(t);
+            roundsMap.set(t.roundPublicId, list);
+          }
+
+          for (const [roundCode, rTickets] of roundsMap.entries()) {
+            if (!seenRounds.includes(roundCode)) {
+              const isWinner = rTickets.some(
+                (t) => t.status === 'GANADOR',
+              );
+              const totalWon = rTickets.reduce(
+                (acc, t) => acc + (t.creditedPayout || 0),
+                0,
+              );
+              const winNum = rTickets[0].revealedWinningNumber ?? null;
+              setBetResultModalData({
+                roundPublicId: roundCode,
+                winningNumber: winNum,
+                isWinner,
+                totalWon,
+                tickets: rTickets,
+              });
+              break;
+            }
+          }
+        }
+      }
     } catch (err: any) {
       toast.error(err?.message || 'No se pudieron cargar tus tickets.');
     } finally {
       setIsLoadingTickets(false);
     }
-  }, []);
+  }, [user?.id]);
 
   const loadRoundsHistory = useCallback(async () => {
     setIsLoadingHistory(true);
@@ -324,6 +383,22 @@ export const PlayerTableTab: React.FC = () => {
     setLostConnectionKey(null);
     setBetIdempotencyKey(generateIdempotencyKey('bet'));
     setConfirmOpen(true);
+  };
+
+  const handleDismissBetResultModal = () => {
+    if (betResultModalData && user?.id) {
+      const storageKey = `bolita_seen_rounds_${user.id}`;
+      try {
+        const seenRounds: string[] = JSON.parse(
+          localStorage.getItem(storageKey) || '[]',
+        );
+        if (!seenRounds.includes(betResultModalData.roundPublicId)) {
+          seenRounds.push(betResultModalData.roundPublicId);
+          localStorage.setItem(storageKey, JSON.stringify(seenRounds));
+        }
+      } catch {}
+      setBetResultModalData(null);
+    }
   };
 
   /**
@@ -534,6 +609,18 @@ export const PlayerTableTab: React.FC = () => {
               <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resultados</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchModalQuery(activeRound?.publicCode || '');
+                setSearchModalOpen(true);
+              }}
+              data-testid="btn-open-search-modal"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-ivory-border bg-white px-2.5 py-1.5 text-xs font-extrabold text-petrol hover:bg-ivory cursor-pointer transition-colors"
+            >
+              <Search className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+              <span>Buscar / Verificar</span>
+            </button>
           </div>
         </div>
 
@@ -573,7 +660,7 @@ export const PlayerTableTab: React.FC = () => {
 
         {/* Código Criptográfico SHA-256 publicado antes de abrir las apuestas */}
         {activeRound && (
-          <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-1.5 shadow-xs">
+          <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-2 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-black text-petrol">
                 <ShieldCheck className="h-4 w-4 text-forest shrink-0" />
@@ -601,6 +688,19 @@ export const PlayerTableTab: React.FC = () => {
               className="break-all rounded-lg border border-ivory-border bg-ivory p-2 font-mono text-[10px] font-extrabold text-petrol"
             >
               {activeRound.commitmentHash}
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchModalQuery(activeRound.publicCode);
+                  setSearchModalOpen(true);
+                }}
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-forest bg-forest text-white px-3 py-1.5 text-xs font-black shadow-xs hover:bg-forest-light cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Buscar o Verificar Número Ganador con ID / Hash</span>
+              </button>
             </div>
           </div>
         )}
@@ -1477,7 +1577,7 @@ export const PlayerTableTab: React.FC = () => {
                     </h3>
 
                     {selectedRoundDetail.winners && selectedRoundDetail.winners.length > 0 ? (
-                      <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                      <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
                         {selectedRoundDetail.winners.map((w, idx) => (
                           <div
                             key={idx}
@@ -1503,10 +1603,80 @@ export const PlayerTableTab: React.FC = () => {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-4 text-center text-xs font-bold text-petrol-muted">
+                      <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-3.5 text-center text-xs font-bold text-petrol-muted">
                         Ningún jugador acertó el número #{selectedRoundDetail.revealedWinningNumber} en esta ronda.
                       </div>
                     )}
+                  </div>
+
+                  {/* Tus apuestas personales en esta ronda */}
+                  <div className="border-t border-ivory-border pt-2.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-petrol-muted mb-2">
+                      Tus apuestas en esta ronda
+                    </h3>
+                    {(() => {
+                      const userRoundTickets = myTickets.filter(
+                        (t) =>
+                          t.roundPublicId === selectedRoundDetail.publicCode,
+                      );
+                      if (userRoundTickets.length > 0) {
+                        return (
+                          <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                            {userRoundTickets.map((t) => {
+                              const isWinner =
+                                t.status === 'GANADOR' ||
+                                t.chosenNumber === selectedRoundDetail.revealedWinningNumber;
+                              return (
+                                <div
+                                  key={t.id}
+                                  className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${
+                                    isWinner
+                                      ? 'border-mint-border bg-mint-soft'
+                                      : 'border-ivory-border bg-white'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg font-black text-xs ${
+                                        isWinner
+                                          ? 'bg-gold text-petrol-deep border border-petrol'
+                                          : 'bg-ivory text-petrol border border-ivory-border'
+                                      }`}
+                                    >
+                                      #{t.chosenNumber}
+                                    </span>
+                                    <div>
+                                      <span className="block font-black text-petrol">
+                                        {isWinner ? '🎉 ¡Acertaste!' : 'No premiado'}
+                                      </span>
+                                      <span className="block text-[10px] text-petrol-muted font-mono">
+                                        Ticket {t.ticketCode} · Jugaste {t.amount} monedas
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-right">
+                                    {isWinner ? (
+                                      <span className="block font-black text-forest tabular-nums">
+                                        +{t.creditedPayout} monedas
+                                      </span>
+                                    ) : (
+                                      <span className="block font-bold text-petrol-muted tabular-nums">
+                                        0 monedas
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-3 text-center text-xs font-bold text-petrol-muted">
+                          Tú no realizaste apuestas en esta ronda.
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="rounded-xl border border-ivory-border bg-ivory p-2.5 text-[11px] space-y-1 font-mono text-petrol-muted break-all">
@@ -1514,7 +1684,29 @@ export const PlayerTableTab: React.FC = () => {
                     <span>{selectedRoundDetail.commitmentHash}</span>
                   </div>
 
-                  <div className="flex justify-end pt-2">
+                  {selectedRoundDetail.revealedWinningNumber !== null && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      className="w-full gap-1.5 text-xs font-black"
+                      onClick={() => {
+                        setVerifierTarget({
+                          roundCode: selectedRoundDetail.publicCode,
+                          formatVersion: selectedRoundDetail.formatVersion,
+                          commitmentHash: selectedRoundDetail.commitmentHash,
+                          winningNumber: selectedRoundDetail.revealedWinningNumber ?? 0,
+                          secretHex: selectedRoundDetail.revealedSecretHex ?? '',
+                          revealedAt: selectedRoundDetail.revealedAt,
+                        });
+                        setVerifierOpen(true);
+                      }}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      <span>Verificar coincidencia SHA-256 en tu navegador</span>
+                    </Button>
+                  )}
+
+                  <div className="flex justify-end pt-1">
                     <Button
                       type="button"
                       variant="secondary"
@@ -1535,6 +1727,24 @@ export const PlayerTableTab: React.FC = () => {
         open={verifierOpen}
         onOpenChange={setVerifierOpen}
         target={verifierTarget}
+      />
+
+      {/* Modal de búsqueda y verificación por ID de Ronda o Hash SHA-256 */}
+      <RoundSearchModal
+        open={searchModalOpen}
+        onOpenChange={setSearchModalOpen}
+        initialQuery={searchModalQuery}
+        onOpenVerifier={(target) => {
+          setVerifierTarget(target);
+          setVerifierOpen(true);
+        }}
+      />
+
+      {/* Modal de notificación automática si el usuario ganó o perdió su última apuesta resuelta */}
+      <BetResultNoticeModal
+        open={Boolean(betResultModalData)}
+        onClose={handleDismissBetResultModal}
+        data={betResultModalData}
       />
 
       {/* Hoja inferior (Bottom Sheet) para revisar y confirmar la jugada */}

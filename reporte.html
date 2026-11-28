@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte Técnico y Operativo - Bolita Online</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 1.8cm 1.6cm 1.8cm 1.6cm;
+    }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: #103A38;
+      background-color: #FFFFFF;
+      line-height: 1.5;
+      font-size: 10.5pt;
+      margin: 0;
+      padding: 0;
+    }
+    .header-banner {
+      border-bottom: 3px solid #076B59;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .brand-title {
+      font-size: 24pt;
+      font-weight: 900;
+      color: #076B59;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+    .brand-title span {
+      color: #F2B44C;
+    }
+    .doc-meta {
+      text-align: right;
+      font-size: 9pt;
+      color: #557774;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: 16pt;
+      color: #103A38;
+      font-weight: 800;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #DDF7EC;
+      padding-bottom: 4px;
+    }
+    h2 {
+      font-size: 12.5pt;
+      color: #076B59;
+      font-weight: 700;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+    p {
+      margin: 0 0 10px 0;
+      color: #214E4B;
+    }
+    .highlight-card {
+      background-color: #FAF9F5;
+      border: 1px solid #E5E2D9;
+      border-left: 4px solid #076B59;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-green {
+      background-color: #DDF7EC;
+      color: #076B59;
+      border: 1px solid #A8EDD3;
+    }
+    .badge-gold {
+      background-color: #FFF6E5;
+      color: #B57D1E;
+      border: 1px solid #F8DA9D;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px 0;
+      font-size: 9.5pt;
+    }
+    th, td {
+      border: 1px solid #E5E2D9;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #FAF9F5;
+      color: #103A38;
+      font-weight: 800;
+    }
+    tr:nth-child(even) {
+      background-color: #FCFBF9;
+    }
+    .step-box {
+      background: #FFFFFF;
+      border: 1px solid #DDF7EC;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+    .step-number {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      background: #076B59;
+      color: #FFFFFF;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 20px;
+      font-size: 9pt;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .code-span {
+      font-family: Consolas, 'Courier New', Courier, monospace;
+      background-color: #F1EFEA;
+      color: #103A38;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 8.5pt;
+      font-weight: bold;
+    }
+    .footer {
+      margin-top: 30px;
+      border-top: 1px solid #E5E2D9;
+      padding-top: 8px;
+      font-size: 8.5pt;
+      color: #839D9A;
+      display: flex;
+      justify-content: space-between;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-banner">
+    <div>
+      <div class="brand-title">Bolita <span>Online</span></div>
+      <div style="font-size: 10pt; font-weight: 700; color: #076B59;">Plataforma de Sorteo Horario Verificable (Provably Fair)</div>
+    </div>
+    <div class="doc-meta">
+      <div>INFORME DE ENTREGA TÉCNICA</div>
+      <div>Fecha: Noviembre 2026</div>
+      <div>Estado: <span class="badge badge-green">100% Funcional</span></div>
+    </div>
+  </div>
+
+  <div class="highlight-card">
+    <strong style="color: #076B59; font-size: 11pt;">Resumen Ejecutivo para Clientes e Inversionistas</strong>
+    <p style="margin-top: 4px; margin-bottom: 0;">
+      <strong>Bolita Online</strong> es un ecosistema digital de entretenimiento transparente donde los jugadores eligen números del 1 al 100 con premios de 70 a 1. Su mayor fortaleza competitiva es su <strong>arquitectura de honestidad matemática demostrable</strong>: el número ganador se sella criptográficamente antes de abrir las apuestas. Al terminar cada hora, el resultado se revela automáticamente en una ruleta en vivo y cualquier persona puede auditarlo de forma independiente.
+    </p>
+  </div>
+
+  <h1>1. Lógica del Sorteo Criptográfico en 8 Pasos</h1>
+  <p>El sistema garantiza que ni los jugadores ni los administradores puedan alterar el resultado una vez iniciado el sorteo:</p>
+
+  <div class="step-box">
+    <strong><span class="step-number">1</span> Selección Segura del Número Ganador (1 al 100)</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Antes de abrir apuestas, el servidor genera el ganador con <span class="code-span">crypto.randomInt(1, 101)</span>. Cada número posee estrictamente 1% de probabilidad mediante entropía del sistema operativo.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">2</span> Palabra Secreta Aleatoria de Alta Seguridad</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Se genera una clave de 32 bytes (64 caracteres hexadecimales) con <span class="code-span">crypto.randomBytes(32)</span>. Esta palabra es única e impredecible por sorteo, impidiendo ataques de fuerza bruta.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">3</span> Construcción de la Cadena Textual Inalterable</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Se ensambla la preimagen estructurada: <span class="code-span">BOLITA-SHA256-V1|round:RD-XXXX|winner:N|secret:HEX64</span>.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">4</span> Publicación Inmutable del Código Público (SHA-256)</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Se calcula el hash SHA-256 de esa cadena y se publica en la pantalla de la mesa antes de abrir las apuestas. Desde ese instante, el número ganador ya no puede ser alterado bajo ninguna circunstancia.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">5</span> Cierre Automático Estricto al Minuto 59</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Sincronizado con la hora oficial de EE.UU. (Eastern Time / Nueva York). Al llegar al tiempo límite, el sistema bloquea nuevas apuestas atómicamente y protege el saldo de los participantes.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">6</span> Ruleta en Vivo y Revelación Automática</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Al cumplirse la hora, la ruleta visual gira sincronizada para todos los usuarios y muestra el número ganador. El sistema publica de inmediato la palabra secreta sin intervención manual.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">7</span> Verificación Interna y Externa en Internet</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      La app incluye un verificador integrado con Web Crypto API y un botón directo para copiar el texto a calculadoras públicas de internet (ej. <em>sha256online.com</em>) para validación independiente.
+    </p>
+  </div>
+
+  <div class="step-box">
+    <strong><span class="step-number">8</span> Historial Público de Ganadores Reales y Filtro por Hora</strong>
+    <p style="margin: 4px 0 0 26px; font-size: 9pt;">
+      Archivo histórico completo en PostgreSQL con selector de hora de EE.UU., mostrando los usuarios que ganaron, sus IDs públicos (<span class="code-span">BL-XXXXX</span>), tickets y premios cobrados. Cero datos simulados.
+    </p>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h1>2. Experiencia de Juego y Mecánica de Apuestas</h1>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Componente</th>
+        <th>Descripción y Comportamiento Funcional</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Selección Táctil 1–100</strong></td>
+        <td>Teclado numérico adaptable a celular (360 px) organizado en cuadrantes (1–20, 21–40, 41–60, 61–80, 81–100) con salto rápido por número.</td>
+      </tr>
+      <tr>
+        <td><strong>Multiplicador de Premio</strong></td>
+        <td>Pago fijo garantizado de <strong>70 veces</strong> el monto apostado (70 a 1). Ej: 10 monedas acreditan 700 monedas directamente al disponible.</td>
+      </tr>
+      <tr>
+        <td><strong>Tickets Oficiales Digitales</strong></td>
+        <td>Cada apuesta emite un ticket sellado con código único (<span class="code-span">TK-XXXXX</span>), importe, número elegido y la huella SHA-256 de la ronda.</td>
+      </tr>
+      <tr>
+        <td><strong>Idempotencia y Anti-cuelgues</strong></td>
+        <td>Protección contra pulsaciones dobles o desconexiones de red. Si la conexión oscila, el ticket se emite exactamente una vez sin cobrar monedas de más.</td>
+      </tr>
+      <tr>
+        <td><strong>Tope de Exposición por Número</strong></td>
+        <td>El administrador puede fijar el límite máximo de premio a comprometer por número. Si se supera, el sistema rechaza de forma atómica apuestas adicionales protegiendo la banca.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h1>3. Gestión de Caja y Recargas Directas por WhatsApp</h1>
+  <div class="highlight-card">
+    <p>
+      Para garantizar la máxima confianza y cercanía con los usuarios, el sistema prescinde de intermediarios o pasarelas de pago externas. <strong>Todas las recargas y retiros se realizan directamente con el Administrador oficial a través de WhatsApp</strong>:
+    </p>
+    <ul style="margin: 6px 0 0 0; padding-left: 20px; font-size: 9.5pt;">
+      <li><strong>Identificación Inmediata:</strong> Cada jugador posee un ID público único e inmutable (<span class="code-span">BL-XXXXX</span>).</li>
+      <li><strong>Mensajes Preescritos Automatizados:</strong> Al pulsar «Recargar» o «Retirar», la app abre WhatsApp con el mensaje listo indicando el ID del jugador y la solicitud.</li>
+      <li><strong>Confirmación y Acreditación Inmediata:</strong> El administrador acredita las monedas en su panel y el saldo se actualiza al instante en la pantalla del usuario.</li>
+    </ul>
+  </div>
+
+  <h1>4. Panel Administrativo y Conciliación Contable (Edy)</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Módulo</th>
+        <th>Funcionalidades Operativas</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Separación Contable</strong></td>
+        <td>Distingue rigurosamente el <em>Resultado del Juego</em> (apuestas menos premios) frente al <em>Movimiento de Caja/Custodia</em> (las recargas no son ganancias, son custodia del jugador).</td>
+      </tr>
+      <tr>
+        <td><strong>Auditoría por Ronda y Fecha</strong></td>
+        <td>Resumen detallado de recaudación, premios pagados, premios pendientes y cálculo de diferencia contable exacta ticket por ticket.</td>
+      </tr>
+      <tr>
+        <td><strong>Killswitch y Monitor</strong></td>
+        <td>Control de parada de emergencia en tiempo real y visualización del estado del reloj oficial y rondas pendientes.</td>
+      </tr>
+      <tr>
+        <td><strong>Control de Moderadores</strong></td>
+        <td>Asignación de cupos diarios con restablecimiento a medianoche en hora de EE.UU. para cajeros y personal de apoyo.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h1>5. Ficha Técnica de la Plataforma</h1>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+    <div style="border: 1px solid #E5E2D9; border-radius: 8px; padding: 10px;">
+      <strong style="color: #076B59;">Frontend (Web / PWA / Android)</strong>
+      <ul style="margin: 6px 0 0 0; padding-left: 18px; font-size: 9pt;">
+        <li>React 18 + Vite (SPA ultra rápida)</li>
+        <li>Tailwind CSS + shadcn/ui</li>
+        <li>Diseño móvil prioritario (Mobile First)</li>
+        <li>PWA instalable offline con Service Worker</li>
+        <li>APK Android nativo generado y firmado</li>
+      </ul>
+    </div>
+    <div style="border: 1px solid #E5E2D9; border-radius: 8px; padding: 10px;">
+      <strong style="color: #076B59;">Backend & Base de Datos</strong>
+      <ul style="margin: 6px 0 0 0; padding-left: 18px; font-size: 9pt;">
+        <li>NestJS 10 + Node.js (TypeScript)</li>
+        <li>PostgreSQL en la nube (Neon Database)</li>
+        <li>Prisma ORM 6 con migraciones ACID</li>
+        <li>Cifrado de contraseñas con Argon2id</li>
+        <li>Despliegue Serverless de alta escala en Vercel</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Bolita Online — Documentación de Entrega Oficial</div>
+    <div>Página 2 de 2</div>
+  </div>
+
+</body>
+</html>

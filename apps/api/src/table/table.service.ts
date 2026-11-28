@@ -122,6 +122,10 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    // En entornos serverless (Vercel) las funciones se congelan entre peticiones y no usan setInterval
+    if (process.env.VERCEL) {
+      return;
+    }
     // En desarrollo / demo ejecuta el ciclo automático cada 5s para cerrar, revelar y liquidar
     // rondas vencidas incluso si ningún navegador está conectado (complementa a Vercel Cron).
     this.backgroundTimer = setInterval(() => {

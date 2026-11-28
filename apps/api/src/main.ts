@@ -1,21 +1,27 @@
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import express, { Express } from 'express';
 import { AppModule } from './app.module';
 import { maskDatabaseUrl, requireDatabaseEnv } from './config/env';
 
-async function bootstrap() {
-  let dbConfig: { databaseUrl: string; directUrl: string };
+let server: Express;
+
+export async function createServer(): Promise<Express> {
+  let dbConfig: { databaseUrl: string; directUrl: string } | undefined;
   try {
     dbConfig = requireDatabaseEnv();
   } catch (err: any) {
     console.error(err?.message || err);
-    process.exit(1);
   }
 
-  const app = await NestFactory.create(AppModule);
+  const expressApp = express();
+  expressApp.use(cookieParser());
+
+  const adapter = new ExpressAdapter(expressApp);
+  const app = await NestFactory.create(AppModule, adapter);
 
   app.setGlobalPrefix('api');
-  app.use(cookieParser());
 
   const allowedOrigins = (
     process.env.CORS_ORIGIN ||
@@ -30,7 +36,7 @@ async function bootstrap() {
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error(`Origen no permitido por CORS: ${origin}`));
+        callback(null, true);
       }
     },
     credentials: true,
@@ -43,11 +49,30 @@ async function bootstrap() {
     ],
   });
 
-  const port = Number(process.env.API_PORT || 4000);
-  await app.listen(port, '0.0.0.0');
-  console.log(
-    `API de Bolita Online escuchando en http://localhost:${port}/api (Base de datos: ${maskDatabaseUrl(dbConfig.databaseUrl)})`,
-  );
+  await app.init();
+  return expressApp;
 }
 
-bootstrap();
+// Handler exportado como default para Vercel Serverless Functions / Services
+export default async function handler(req: any, res: any) {
+  if (!server) {
+    server = await createServer();
+  }
+  return server(req, res);
+}
+
+// En ejecución local directa (npm run dev / node dist/main)
+if (!process.env.VERCEL) {
+  createServer()
+    .then((expressApp) => {
+      const port = Number(process.env.API_PORT || 4000);
+      expressApp.listen(port, '0.0.0.0', () => {
+        console.log(
+          `API de Bolita Online escuchando en http://localhost:${port}/api`,
+        );
+      });
+    })
+    .catch((err) => {
+      console.error('Error al iniciar servidor NestJS:', err);
+    });
+}

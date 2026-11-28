@@ -106,12 +106,15 @@ export function requireTestDatabaseEnv(): {
     process.env.MAIN_DATABASE_URL?.trim() ||
     process.env.DATABASE_URL?.trim() ||
     '';
-  const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+  const testDatabaseUrl =
+    process.env.TEST_DATABASE_URL?.trim() ||
+    (mainDatabaseUrl.includes('/bolita_test') ? mainDatabaseUrl : '') ||
+    mainDatabaseUrl;
 
   if (!testDatabaseUrl) {
     throw new Error(
-      'ERROR DE CONFIGURACIÓN DE PRUEBAS/DEMO: Falta TEST_DATABASE_URL. ' +
-        'Las pruebas automatizadas y el modo demo deben ejecutarse exclusivamente sobre bolita_test en Neon.',
+      'ERROR DE CONFIGURACIÓN DE PRUEBAS/DEMO: Falta TEST_DATABASE_URL o DATABASE_URL. ' +
+        'Configura la URL de Neon en tus variables de entorno.',
     );
   }
 

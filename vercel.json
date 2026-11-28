@@ -10,12 +10,6 @@
       "framework": "vite"
     }
   },
-  "crons": [
-    {
-      "path": "/api/table/cron/settle",
-      "schedule": "* * * * *"
-    }
-  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

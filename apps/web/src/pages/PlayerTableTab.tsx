@@ -37,6 +37,7 @@ import {
   BetResultNoticeData,
   BetResultNoticeModal,
 } from '../components/BetResultNoticeModal';
+import { LiveRouletteSpinModal } from '../components/LiveRouletteSpinModal';
 import { Button } from '../components/ui/Button';
 import {
   Dialog,
@@ -126,6 +127,9 @@ export const PlayerTableTab: React.FC = () => {
   // Modal de notificación de resultado de tu apuesta (Ganaste / Perdiste)
   const [betResultModalData, setBetResultModalData] =
     useState<BetResultNoticeData | null>(null);
+
+  // Modal con la ruleta en vivo girando automáticamente al terminar el tiempo
+  const [liveSpinModalOpen, setLiveSpinModalOpen] = useState<boolean>(false);
 
   const loadTableStatus = useCallback(async () => {
     try {
@@ -242,6 +246,10 @@ export const PlayerTableTab: React.FC = () => {
   useEffect(() => {
     const revCode = tableState?.latestRevealedRound?.publicCode ?? null;
     if (revCode && revCode !== lastSeenRevealedRoundRef.current) {
+      if (lastSeenRevealedRoundRef.current !== null) {
+        // Se acaba de revelar un resultado en vivo: abrir modal de la ruleta girando
+        setLiveSpinModalOpen(true);
+      }
       lastSeenRevealedRoundRef.current = revCode;
       refreshSession();
       loadMyTickets();
@@ -291,6 +299,7 @@ export const PlayerTableTab: React.FC = () => {
 
       if (diffSecs === 0 && !triggeredRollover) {
         triggeredRollover = true;
+        setLiveSpinModalOpen(true);
         loadTableStatus();
       }
     }, 1000);
@@ -354,9 +363,9 @@ export const PlayerTableTab: React.FC = () => {
       return;
     }
 
-    if (remainingSecs <= 60) {
+    if (remainingSecs <= 45) {
       setBetError(
-        'Las apuestas cerraron en el minuto 59. La ruleta girará en vivo en breves segundos. Espera la apertura de la siguiente hora.',
+        'Las apuestas cerraron (45s antes del sorteo). La ruleta girará en vivo en breves segundos. Espera la apertura de la siguiente ronda.',
       );
       return;
     }
@@ -645,24 +654,24 @@ export const PlayerTableTab: React.FC = () => {
           <div className="rounded-xl border border-ivory-border bg-white px-3 py-2">
             <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
               <Clock className="h-3 w-3 text-gold-dark" aria-hidden="true" />
-              <span>{remainingSecs <= 60 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
+              <span>{remainingSecs <= 45 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
             </span>
             <span
               data-testid="table-countdown"
               className={`mt-0.5 block text-xl font-extrabold tabular-nums ${
-                remainingSecs <= 60 ? 'text-amber-600 animate-pulse' : 'text-petrol'
+                remainingSecs <= 45 ? 'text-amber-600 animate-pulse' : 'text-petrol'
               }`}
             >
               {activeRound
-                ? remainingSecs <= 60
+                ? remainingSecs <= 45
                   ? `00:${String(remainingSecs).padStart(2, '0')}`
-                  : formatCountdownMMSS(remainingSecs - 60)
+                  : formatCountdownMMSS(remainingSecs - 45)
                 : '00:00'}
             </span>
             <span className="block text-[10px] font-bold text-petrol-muted tabular-nums">
-              {remainingSecs <= 60
+              {remainingSecs <= 45
                 ? '⛔ Apuestas cerradas · Sorteo en vivo'
-                : 'Apuestas abiertas (Cierre min. 59)'}
+                : 'Apuestas abiertas (Ronda de 5 min)'}
             </span>
           </div>
 
@@ -1123,12 +1132,12 @@ export const PlayerTableTab: React.FC = () => {
               type="submit"
               variant="default"
               size="full"
-              disabled={!activeRound || remainingSecs <= 60}
+              disabled={!activeRound || remainingSecs <= 45}
               data-testid="btn-open-bet-confirm"
             >
               <span>
-                {remainingSecs <= 60
-                  ? '🔒 Apuestas cerradas (Minuto 59) · Ruleta por girar'
+                {remainingSecs <= 45
+                  ? '🔒 Apuestas cerradas · Ruleta en vivo'
                   : `Revisar jugada: ${parsedBetAmount || 0} monedas al #${selectedNumber}`}
               </span>
             </Button>
@@ -1838,6 +1847,29 @@ export const PlayerTableTab: React.FC = () => {
         open={Boolean(betResultModalData)}
         onClose={handleDismissBetResultModal}
         data={betResultModalData}
+      />
+
+      {/* Modal de ruleta en vivo girando automáticamente al terminar el tiempo */}
+      <LiveRouletteSpinModal
+        open={liveSpinModalOpen}
+        onClose={() => setLiveSpinModalOpen(false)}
+        round={tableState?.latestRevealedRound ?? null}
+        serverOffsetMs={serverOffsetMs}
+        myTickets={myTickets}
+        onOpenVerifier={() => {
+          const lr = tableState?.latestRevealedRound;
+          if (lr && lr.revealedWinningNumber !== null && lr.revealedSecretHex) {
+            setVerifierTarget({
+              roundCode: lr.publicCode,
+              formatVersion: lr.formatVersion,
+              commitmentHash: lr.commitmentHash,
+              winningNumber: lr.revealedWinningNumber,
+              secretHex: lr.revealedSecretHex,
+              revealedAt: lr.closesAt,
+            });
+            setVerifierOpen(true);
+          }
+        }}
       />
 
       {/* Hoja inferior (Bottom Sheet) para revisar y confirmar la jugada */}

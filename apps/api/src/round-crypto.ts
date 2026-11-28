@@ -3,7 +3,8 @@ import { loadWorkspaceEnv } from './config/env';
 
 export const COMMITMENT_FORMAT_VERSION = 'BOLITA-SHA256-V1';
 export const DEFAULT_PAYOUT_MULTIPLIER = 70;
-export const STANDARD_ROUND_DURATION_MS = 60 * 60 * 1000; // 1 hora exacta (3,600,000 ms)
+// TEMPORAL PARA PRUEBAS DEL CLIENTE: 5 minutos por ronda (en producción normal es 60 * 60 * 1000)
+export const STANDARD_ROUND_DURATION_MS = 5 * 60 * 1000;
 
 /**
  * Representación exacta, estable y reproducible de la semilla de verificación:

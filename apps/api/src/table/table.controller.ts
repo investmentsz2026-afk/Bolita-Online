@@ -30,6 +30,14 @@ export class TableController {
   }
 
   /**
+   * Consulta pública de límites y números saturados en la ronda activa para jugadores.
+   */
+  @Get('number-limits')
+  async getNumberLimits() {
+    return this.tableService.getPublicNumberLimits();
+  }
+
+  /**
    * Historial público de rondas finalizadas y verificables (sin datos privados de jugadores).
    */
   @Get('rounds/history')

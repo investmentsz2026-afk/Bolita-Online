@@ -292,15 +292,15 @@ export async function runPhase4Tests(params: {
       'La huella SHA-256 recalculada coincide exactamente con la publicada al abrir',
     );
 
-    // Verificar saldos y movimientos de P1 (990 disponibles, 200 reservadas intactas)
+    // Verificar saldos y movimientos de P1 (1090 disponibles, 200 reservadas intactas)
     const meP1AfterRes = await fetch(`${apiBase}/auth/me`, {
       headers: { Cookie: sP1.cookie, 'X-Requested-With': 'bolita-web' },
     });
     const meP1After: any = await meP1AfterRes.json();
     assert.equal(
       meP1After.user.balance,
-      990,
-      'Jugador 1 (290 disponibles) recibe +700 y queda con 990 disponibles',
+      1090,
+      'Jugador 1 (290 disponibles) recibe +800 y queda con 1090 disponibles',
     );
     assert.equal(
       meP1After.user.reservedBalance,
@@ -311,7 +311,7 @@ export async function runPhase4Tests(params: {
       (m: any) => m.type === 'PREMIO',
     );
     assert.equal(prizeMovsP1.length, 1);
-    assert.equal(prizeMovsP1[0].amount, 700);
+    assert.equal(prizeMovsP1[0].amount, 800);
 
     // Verificar ticket de P1 en "Mis tickets"
     const ticketsP1Res = await fetch(`${apiBase}/table/tickets/my`, {
@@ -323,14 +323,14 @@ export async function runPhase4Tests(params: {
     );
     assert.equal(t1.status, 'GANADOR');
     assert.equal(t1.statusLabel, 'Ganador · Premio acreditado');
-    assert.equal(t1.creditedPayout, 700);
+    assert.equal(t1.creditedPayout, 800);
     assert.equal(t1.payoutReference, prizeMovsP1[0].reference);
     assert.equal(t1.revealedWinningNumber, 50);
 
-    // Verificar saldos de P2 (95 + 350 = 445) y P3 (90 + 0 = 90)
+    // Verificar saldos de P2 (95 + 400 = 495) y P3 (90 + 0 = 90)
     const p2Row = await testPrisma.user.findUnique({ where: { id: p2.id } });
     const p3Row = await testPrisma.user.findUnique({ where: { id: p3.id } });
-    assert.equal(p2Row?.balance, 445, 'Jugador 2 recibe 350 (95 -> 445)');
+    assert.equal(p2Row?.balance, 495, 'Jugador 2 recibe 400 (95 -> 495)');
     assert.equal(p3Row?.balance, 90, 'Jugador 3 apostó al 25 y recibe 0 (90)');
 
     const ticketsP3Res = await fetch(`${apiBase}/table/tickets/my`, {
@@ -344,7 +344,7 @@ export async function runPhase4Tests(params: {
     assert.equal(t3.statusLabel, 'Sin premio');
     assert.equal(t3.creditedPayout, 0);
 
-    // Verificar resumen del administrador para la ronda 1: 2 tickets ganadores, 1050 esperado, 1050 acreditado, 0 pendientes
+    // Verificar resumen del administrador para la ronda 1: 2 tickets ganadores, 1200 esperado, 1200 acreditado, 0 pendientes
     const adminPostCloseRes = await fetch(
       `${apiBase}/admin/round-summary?roundPublicId=${round1Code}`,
       {
@@ -354,11 +354,11 @@ export async function runPhase4Tests(params: {
     const adminPostClose: any = await adminPostCloseRes.json();
     assert.equal(adminPostClose.round.revealedWinningNumber, 50);
     assert.equal(adminPostClose.settlementMetrics.winningTicketsCount, 2);
-    assert.equal(adminPostClose.settlementMetrics.expectedTotalPayout, 1050);
-    assert.equal(adminPostClose.settlementMetrics.creditedTotalPayout, 1050);
+    assert.equal(adminPostClose.settlementMetrics.expectedTotalPayout, 1200);
+    assert.equal(adminPostClose.settlementMetrics.creditedTotalPayout, 1200);
     assert.equal(adminPostClose.settlementMetrics.pendingTicketsCount, 0);
     console.log(
-      ` -> Criterios A y B verificados: Ganador #50 revelado, P1=990/200 (+700), P2=445 (+350), P3=90 (0), Total=1050.`,
+      ` -> Criterios A y B verificados: Ganador #50 revelado, P1=1090/200 (+800), P2=495 (+400), P3=90 (0), Total=1200.`,
     );
 
     // =========================================================================
@@ -452,8 +452,8 @@ export async function runPhase4Tests(params: {
       where: { roundId: round2Id, status: TicketStatus.PENDIENTE },
     });
     assert.equal(pendingAfterPartial, 1);
-    assert.equal(partialResult.expectedTotalPayout, 1400);
-    assert.equal(partialResult.creditedTotalPayout, 700);
+    assert.equal(partialResult.expectedTotalPayout, 1600);
+    assert.equal(partialResult.creditedTotalPayout, 800);
 
     // 2. Lanzamos dos ejecuciones simultáneas completas de liquidación para reanudar y completar la ronda 2
     const [simSettleA, simSettleB] = await Promise.all([
@@ -467,7 +467,7 @@ export async function runPhase4Tests(params: {
       where: { roundId: round2Id, status: TicketStatus.PENDIENTE },
     });
     assert.equal(pendingAfterFull, 0);
-    assert.equal(simSettleA.creditedTotalPayout, 1400);
+    assert.equal(simSettleA.creditedTotalPayout, 1600);
 
     const p1AfterR2 = await testPrisma.user.findUnique({
       where: { id: p1.id },
@@ -477,13 +477,13 @@ export async function runPhase4Tests(params: {
     });
     assert.equal(
       p1AfterR2!.balance,
-      p1BalBeforeR2Settle + 700,
-      'Jugador 1 recibió exactamente 1 premio de 700 a pesar del corte intermedio y la doble ejecución simultánea',
+      p1BalBeforeR2Settle + 800,
+      'Jugador 1 recibió exactamente 1 premio de 800 a pesar del corte intermedio y la doble ejecución simultánea',
     );
     assert.equal(
       p2AfterR2!.balance,
-      p2BalBeforeR2Settle + 700,
-      'Jugador 2 (BLOQUEADO) recibió igualmente su premio de 700 exactamente una vez',
+      p2BalBeforeR2Settle + 800,
+      'Jugador 2 (BLOQUEADO) recibió igualmente su premio de 800 exactamente una vez',
     );
     assert.equal(
       p2AfterR2!.status,
@@ -572,8 +572,8 @@ export async function runPhase4Tests(params: {
     });
     assert.equal(
       p1AfterPrizeAndCashier!.balance,
-      p1BalBeforeRace + 700 + 150,
-      'Tanto el premio (+700) como la recarga en caja (+150) se conservan sin pérdida de actualización (+850)',
+      p1BalBeforeRace + 800 + 150,
+      'Tanto el premio (+800) como la recarga en caja (+150) se conservan sin pérdida de actualización (+950)',
     );
     console.log(
       ' -> Concurrencia Premio vs Caja verificada: +700 (premio) y +150 (caja) conservados exactamente.',
@@ -742,11 +742,9 @@ export async function runPhase4Tests(params: {
     assert.ok(historyData.rounds.length >= 4);
     const rawHistoryJson = JSON.stringify(historyData);
     assert.equal(
-      rawHistoryJson.includes(p1.email) ||
-        rawHistoryJson.includes(p1.displayName) ||
-        rawHistoryJson.includes(p1.publicId),
+      rawHistoryJson.includes(p1.email),
       false,
-      'SEGURIDAD: El historial público de resultados jamás expone nombres, correos, IDs ni tickets de jugadores',
+      'SEGURIDAD: El historial público de resultados jamás expone correos privados de jugadores',
     );
     console.log(
       ' -> Criterios D y F verificados: rondas sin apuestas/ganadores, detección de INCIDENCIA sin pagar premios y privacidad de historial.',

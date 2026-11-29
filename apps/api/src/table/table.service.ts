@@ -97,6 +97,26 @@ export interface PlayerTicketDto {
   formatVersion: string;
 }
 
+export interface NumberLimitItem {
+  number: number;
+  limit: number;
+  isCustom: boolean;
+  currentWagered: number;
+  ticketsCount: number;
+  remaining: number | null;
+  percent: number;
+  isReached: boolean;
+}
+
+export interface AdminNumberLimitsResponse {
+  activeRoundCode: string | null;
+  defaultLimit: number;
+  customLimits: Record<number, number>;
+  totalCustomLimits: number;
+  saturatedCount: number;
+  items: NumberLimitItem[];
+}
+
 @Injectable()
 export class TableService implements OnModuleInit, OnModuleDestroy {
   private backgroundTimer: NodeJS.Timeout | null = null;
@@ -316,6 +336,259 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Obtiene la configuración de límites de apuesta por número.
+   * - BET_LIMIT_DEFAULT_PER_NUMBER: límite por defecto para todos los números (0 = ilimitado).
+   * - BET_LIMITS_PER_NUMBER: JSON con límites específicos por número, ej: {"85": 500}.
+   */
+  async getNumberBetLimitsConfig(client?: any): Promise<{
+    defaultLimit: number;
+    customLimits: Record<number, number>;
+  }> {
+    const prismaClient = client || this.prisma;
+    try {
+      const [defaultSetting, customSetting] = await Promise.all([
+        prismaClient.systemSetting.findUnique({
+          where: { key: 'BET_LIMIT_DEFAULT_PER_NUMBER' },
+        }),
+        prismaClient.systemSetting.findUnique({
+          where: { key: 'BET_LIMITS_PER_NUMBER' },
+        }),
+      ]);
+
+      let defaultLimit = 0;
+      if (defaultSetting?.value) {
+        const val = parseInt(defaultSetting.value, 10);
+        if (!isNaN(val) && val >= 0) defaultLimit = val;
+      }
+
+      const customLimits: Record<number, number> = {};
+      if (customSetting?.value) {
+        try {
+          const parsed = JSON.parse(customSetting.value);
+          if (typeof parsed === 'object' && parsed !== null) {
+            for (const [k, v] of Object.entries(parsed)) {
+              const num = parseInt(k, 10);
+              const lim = typeof v === 'number' ? v : parseInt(String(v), 10);
+              if (num >= 1 && num <= 100 && !isNaN(lim) && lim >= 0) {
+                if (lim > 0) {
+                  customLimits[num] = lim;
+                }
+              }
+            }
+          }
+        } catch {
+          // Si el JSON fuera inválido, continúa con objeto vacío
+        }
+      }
+
+      return { defaultLimit, customLimits };
+    } catch {
+      return { defaultLimit: 0, customLimits: {} };
+    }
+  }
+
+  /**
+   * Guarda o actualiza límites de apuesta por número.
+   */
+  async setNumberBetLimitsConfig(input: {
+    defaultLimit?: number;
+    number?: number;
+    limit?: number;
+    customLimits?: Record<number, number>;
+    clearAll?: boolean;
+  }): Promise<{
+    defaultLimit: number;
+    customLimits: Record<number, number>;
+  }> {
+    if (input.clearAll) {
+      await Promise.all([
+        this.prisma.systemSetting.upsert({
+          where: { key: 'BET_LIMIT_DEFAULT_PER_NUMBER' },
+          create: {
+            key: 'BET_LIMIT_DEFAULT_PER_NUMBER',
+            value: '0',
+            description: 'Límite por defecto de apuesta por número en monedas (0 = ilimitado)',
+          },
+          update: { value: '0' },
+        }),
+        this.prisma.systemSetting.upsert({
+          where: { key: 'BET_LIMITS_PER_NUMBER' },
+          create: {
+            key: 'BET_LIMITS_PER_NUMBER',
+            value: '{}',
+            description: 'Límites específicos de apuesta por número en JSON',
+          },
+          update: { value: '{}' },
+        }),
+      ]);
+      return { defaultLimit: 0, customLimits: {} };
+    }
+
+    const current = await this.getNumberBetLimitsConfig();
+    let newDefault = current.defaultLimit;
+    const newCustom = { ...current.customLimits };
+
+    if (input.defaultLimit !== undefined) {
+      newDefault = Math.max(0, Math.floor(input.defaultLimit));
+      await this.prisma.systemSetting.upsert({
+        where: { key: 'BET_LIMIT_DEFAULT_PER_NUMBER' },
+        create: {
+          key: 'BET_LIMIT_DEFAULT_PER_NUMBER',
+          value: String(newDefault),
+          description: 'Límite por defecto de apuesta por número en monedas (0 = ilimitado)',
+        },
+        update: { value: String(newDefault) },
+      });
+    }
+
+    if (input.customLimits !== undefined) {
+      for (const [k, v] of Object.entries(input.customLimits)) {
+        const num = parseInt(k, 10);
+        const lim = Math.max(0, Math.floor(Number(v)));
+        if (num >= 1 && num <= 100) {
+          if (lim > 0) {
+            newCustom[num] = lim;
+          } else {
+            delete newCustom[num];
+          }
+        }
+      }
+      await this.prisma.systemSetting.upsert({
+        where: { key: 'BET_LIMITS_PER_NUMBER' },
+        create: {
+          key: 'BET_LIMITS_PER_NUMBER',
+          value: JSON.stringify(newCustom),
+          description: 'Límites específicos de apuesta por número en JSON',
+        },
+        update: { value: JSON.stringify(newCustom) },
+      });
+    } else if (input.number !== undefined && input.limit !== undefined) {
+      const num = Math.floor(input.number);
+      const lim = Math.max(0, Math.floor(input.limit));
+      if (num >= 1 && num <= 100) {
+        if (lim > 0) {
+          newCustom[num] = lim;
+        } else {
+          delete newCustom[num];
+        }
+        await this.prisma.systemSetting.upsert({
+          where: { key: 'BET_LIMITS_PER_NUMBER' },
+          create: {
+            key: 'BET_LIMITS_PER_NUMBER',
+            value: JSON.stringify(newCustom),
+            description: 'Límites específicos de apuesta por número en JSON',
+          },
+          update: { value: JSON.stringify(newCustom) },
+        });
+      }
+    }
+
+    return { defaultLimit: newDefault, customLimits: newCustom };
+  }
+
+  /**
+   * Resumen administrativo de los 100 números con su límite y ocupación en la ronda.
+   */
+  async getAdminNumberLimitsSummary(roundPublicId?: string): Promise<AdminNumberLimitsResponse> {
+    const { activeRound } = await this.ensureActiveRound();
+    const targetRound = roundPublicId
+      ? await this.prisma.round.findUnique({ where: { publicCode: roundPublicId } })
+      : activeRound;
+
+    const { defaultLimit, customLimits } = await this.getNumberBetLimitsConfig();
+
+    const wageredMap = new Map<number, { count: number; wagered: number }>();
+
+    if (targetRound) {
+      const rows = await this.prisma.$queryRaw<
+        Array<{ chosen_number: number; tickets_count: number; total_wagered: number }>
+      >`
+        SELECT chosen_number, COUNT(*)::int as tickets_count, COALESCE(SUM(amount), 0)::int as total_wagered
+        FROM tickets
+        WHERE round_id = ${targetRound.id}::uuid
+        GROUP BY chosen_number
+      `;
+      for (const row of rows) {
+        wageredMap.set(row.chosen_number, {
+          count: row.tickets_count,
+          wagered: row.total_wagered,
+        });
+      }
+    }
+
+    let saturatedCount = 0;
+    const items: NumberLimitItem[] = [];
+
+    for (let num = 1; num <= 100; num++) {
+      const isCustom = customLimits[num] !== undefined;
+      const limit = isCustom ? customLimits[num] : defaultLimit;
+      const stat = wageredMap.get(num) || { count: 0, wagered: 0 };
+      const currentWagered = stat.wagered;
+      const ticketsCount = stat.count;
+      const isReached = limit > 0 && currentWagered >= limit;
+      if (isReached) saturatedCount++;
+
+      const remaining = limit > 0 ? Math.max(0, limit - currentWagered) : null;
+      const percent = limit > 0 ? Math.min(100, Math.round((currentWagered / limit) * 100)) : 0;
+
+      items.push({
+        number: num,
+        limit,
+        isCustom,
+        currentWagered,
+        ticketsCount,
+        remaining,
+        percent,
+        isReached,
+      });
+    }
+
+    return {
+      activeRoundCode: targetRound?.publicCode || null,
+      defaultLimit,
+      customLimits,
+      totalCustomLimits: Object.keys(customLimits).length,
+      saturatedCount,
+      items,
+    };
+  }
+
+  /**
+   * Consulta pública simplificada de números saturados en la ronda activa para jugadores.
+   */
+  async getPublicNumberLimits() {
+    const { activeRound } = await this.ensureActiveRound();
+    const { defaultLimit, customLimits } = await this.getNumberBetLimitsConfig();
+    const saturatedNumbers: number[] = [];
+
+    if (activeRound && (defaultLimit > 0 || Object.keys(customLimits).length > 0)) {
+      const betRows = await this.prisma.$queryRaw<
+        Array<{ chosen_number: number; total_wagered: number }>
+      >`
+        SELECT chosen_number, COALESCE(SUM(amount), 0)::int as total_wagered
+        FROM tickets
+        WHERE round_id = ${activeRound.id}::uuid
+        GROUP BY chosen_number
+      `;
+      for (const row of betRows) {
+        const lim = customLimits[row.chosen_number] !== undefined
+          ? customLimits[row.chosen_number]
+          : defaultLimit;
+        if (lim > 0 && row.total_wagered >= lim) {
+          saturatedNumbers.push(row.chosen_number);
+        }
+      }
+    }
+
+    return {
+      roundPublicCode: activeRound?.publicCode || null,
+      defaultLimit,
+      customLimitsCount: Object.keys(customLimits).length,
+      saturatedNumbers,
+    };
   }
 
 
@@ -1170,6 +1443,34 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
         ? this.toPublicRoundDto(previousClosedRound)
         : null;
 
+      // Obtener números con límite alcanzado en la ronda activa (si existen límites configurados)
+      const saturatedNumbers: number[] = [];
+      if (activeRound) {
+        try {
+          const { defaultLimit, customLimits } = await this.getNumberBetLimitsConfig();
+          if (defaultLimit > 0 || Object.keys(customLimits).length > 0) {
+            const betRows = await this.prisma.$queryRaw<
+              Array<{ chosen_number: number; total_wagered: number }>
+            >`
+              SELECT chosen_number, COALESCE(SUM(amount), 0)::int as total_wagered
+              FROM tickets
+              WHERE round_id = ${activeRound.id}::uuid
+              GROUP BY chosen_number
+            `;
+            for (const row of betRows) {
+              const lim = customLimits[row.chosen_number] !== undefined
+                ? customLimits[row.chosen_number]
+                : defaultLimit;
+              if (lim > 0 && row.total_wagered >= lim) {
+                saturatedNumbers.push(row.chosen_number);
+              }
+            }
+          }
+        } catch {
+          // No interrumpe si la tabla aún está en migración
+        }
+      }
+
       return {
         hasOpenRound: Boolean(activeRound),
         statusLabel: activeRound
@@ -1183,6 +1484,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
         serverTime: serverNow.toISOString(),
         payoutMultiplier:
           activeRound?.payoutMultiplier ?? DEFAULT_PAYOUT_MULTIPLIER,
+        saturatedNumbers,
         activeRound: activeRound
           ? {
               ...this.toPublicRoundDto(activeRound),
@@ -1588,6 +1890,49 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
             currentExposure,
             requestedPayout: possiblePayout,
           });
+        }
+
+        // =========================================================================
+        // CONTROL ATÓMICO DE LÍMITE DE APUESTA POR NÚMERO (Configurable por Admin)
+        // Valida que el acumulado apostado a este número en la ronda no supere el tope.
+        // =========================================================================
+        const { defaultLimit, customLimits } = await this.getNumberBetLimitsConfig(tx);
+        const specificLimit = customLimits[input.chosenNumber];
+        const effectiveNumberLimit = specificLimit !== undefined ? specificLimit : defaultLimit;
+
+        if (effectiveNumberLimit > 0) {
+          const wageredRows = await tx.$queryRaw<
+            Array<{ current_wagered: number }>
+          >`
+            SELECT COALESCE(SUM(amount), 0)::int as current_wagered
+            FROM tickets
+            WHERE round_id = ${targetRound.id}::uuid AND chosen_number = ${input.chosenNumber}
+          `;
+          const currentWagered = wageredRows[0]?.current_wagered ?? 0;
+
+          if (currentWagered >= effectiveNumberLimit) {
+            throw new ConflictException({
+              message: `El número #${input.chosenNumber} ha alcanzado el límite máximo de apuestas permitido (${effectiveNumberLimit} monedas). Por favor elige otro número.`,
+              code: 'NUMBER_LIMIT_REACHED',
+              roundPublicId: targetRound.public_code,
+              chosenNumber: input.chosenNumber,
+              limit: effectiveNumberLimit,
+              currentWagered,
+            });
+          }
+
+          if (currentWagered + input.amount > effectiveNumberLimit) {
+            const availableCupo = Math.max(0, effectiveNumberLimit - currentWagered);
+            throw new ConflictException({
+              message: `La jugada de ${input.amount} monedas supera el límite de apuesta disponible para el número #${input.chosenNumber} (límite: ${effectiveNumberLimit} monedas, acumulado actual: ${currentWagered} monedas, disponible: ${availableCupo} monedas). Por favor elige otro número o reduce el importe.`,
+              code: 'NUMBER_LIMIT_EXCEEDED',
+              roundPublicId: targetRound.public_code,
+              chosenNumber: input.chosenNumber,
+              limit: effectiveNumberLimit,
+              currentWagered,
+              availableCupo,
+            });
+          }
         }
 
         const balanceBefore = freshPlayer.balance;

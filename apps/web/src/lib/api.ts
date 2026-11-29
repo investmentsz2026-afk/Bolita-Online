@@ -54,6 +54,7 @@ export interface PublicTableStatusResponse {
   phase: number;
   serverTime: string;
   payoutMultiplier: number;
+  saturatedNumbers?: number[];
   activeRound: PublicRoundInfo | null;
   previousClosedRound: PublicRoundInfo | null;
   latestRevealedRound: PublicRoundInfo | null;
@@ -670,4 +671,48 @@ export async function getAdminTransfers(params?: {
   if (params?.search) query.set('search', params.search);
   const qStr = query.toString();
   return apiRequest<AdminTransfersResponse>(`/admin/transfers${qStr ? `?${qStr}` : ''}`);
+}
+
+export interface AdminNumberLimitItem {
+  number: number;
+  limit: number;
+  isCustom: boolean;
+  currentWagered: number;
+  ticketsCount: number;
+  remaining: number | null;
+  percent: number;
+  isReached: boolean;
+}
+
+export interface AdminNumberLimitsResponse {
+  activeRoundCode: string | null;
+  defaultLimit: number;
+  customLimits: Record<string, number>;
+  totalCustomLimits: number;
+  saturatedCount: number;
+  items: AdminNumberLimitItem[];
+}
+
+export interface SetNumberLimitsInput {
+  defaultLimit?: number;
+  number?: number;
+  limit?: number;
+  customLimits?: Record<number, number>;
+  clearAll?: boolean;
+}
+
+export async function getAdminNumberLimits(roundPublicId?: string): Promise<AdminNumberLimitsResponse> {
+  const query = roundPublicId ? `?roundPublicId=${encodeURIComponent(roundPublicId)}` : '';
+  return apiRequest<AdminNumberLimitsResponse>(`/admin/number-limits${query}`);
+}
+
+export async function setAdminNumberLimits(input: SetNumberLimitsInput): Promise<{
+  message: string;
+  defaultLimit: number;
+  customLimits: Record<string, number>;
+}> {
+  return apiRequest('/admin/number-limits', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

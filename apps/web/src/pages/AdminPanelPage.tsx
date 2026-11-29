@@ -35,6 +35,10 @@ import {
   AdminRoundReconciliationDetailResponse,
   AdminRoundSummaryResponse,
   AdminTransfersResponse,
+  AdminNumberLimitItem,
+  AdminNumberLimitsResponse,
+  getAdminNumberLimits,
+  setAdminNumberLimits,
   ApiError,
   apiRequest,
   CashierLookupResponse,
@@ -69,6 +73,7 @@ type AdminTabKey =
   | 'CAJA'
   | 'CONCILIACION'
   | 'RONDA'
+  | 'LIMITES'
   | 'RETIROS'
   | 'HISTORIAL'
   | 'TRANSFERENCIAS'
@@ -206,6 +211,21 @@ export const AdminPanelPage: React.FC = () => {
   const [transfersSearchInput, setTransfersSearchInput] = useState<string>('');
   const [transfersAppliedSearch, setTransfersAppliedSearch] =
     useState<string>('');
+
+  // --- Estado de LÍMITES POR NÚMERO ---
+  const [numberLimitsData, setNumberLimitsData] =
+    useState<AdminNumberLimitsResponse | null>(null);
+  const [isLoadingNumberLimits, setIsLoadingNumberLimits] =
+    useState<boolean>(false);
+  const [isSavingNumberLimits, setIsSavingNumberLimits] =
+    useState<boolean>(false);
+  const [defaultLimitInput, setDefaultLimitInput] = useState<string>('');
+  const [specificNumberInput, setSpecificNumberInput] = useState<string>('85');
+  const [specificLimitInput, setSpecificLimitInput] = useState<string>('500');
+  const [limitsSearchFilter, setLimitsSearchFilter] = useState<string>('');
+  const [limitsStatusFilter, setLimitsStatusFilter] = useState<
+    'TODOS' | 'CON_LIMITE' | 'SATURADOS' | 'CON_APUESTAS'
+  >('TODOS');
 
   const loadStaffAccess = useCallback(async () => {
     setIsLoadingAccess(true);
@@ -473,10 +493,103 @@ export const AdminPanelPage: React.FC = () => {
     }
   };
 
+  const loadNumberLimits = useCallback(
+    async (roundCode?: string) => {
+      if (user?.role !== 'ADMINISTRADOR') return;
+      setIsLoadingNumberLimits(true);
+      try {
+        const data = await getAdminNumberLimits(roundCode);
+        setNumberLimitsData(data);
+        if (data.defaultLimit > 0) {
+          setDefaultLimitInput(String(data.defaultLimit));
+        } else {
+          setDefaultLimitInput('');
+        }
+      } catch (err: any) {
+        toast.error(err?.message || 'Error al cargar los límites por número.');
+      } finally {
+        setIsLoadingNumberLimits(false);
+      }
+    },
+    [user?.role],
+  );
+
+  const handleSaveSpecificNumberLimit = async () => {
+    const num = parseInt(specificNumberInput, 10);
+    const limit = specificLimitInput.trim() ? parseInt(specificLimitInput, 10) : 0;
+    if (isNaN(num) || num < 1 || num > 100) {
+      toast.error('Por favor ingresa un número válido del 1 al 100.');
+      return;
+    }
+    if (limit < 0) {
+      toast.error('El límite de monedas debe ser mayor o igual a 0.');
+      return;
+    }
+    setIsSavingNumberLimits(true);
+    try {
+      const res = await setAdminNumberLimits({ number: num, limit });
+      toast.success(res.message);
+      await loadNumberLimits(selectedRoundCodeFilter);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error al actualizar el límite del número.');
+    } finally {
+      setIsSavingNumberLimits(false);
+    }
+  };
+
+  const handleRemoveSpecificNumberLimit = async (targetNum: number) => {
+    setIsSavingNumberLimits(true);
+    try {
+      const res = await setAdminNumberLimits({ number: targetNum, limit: 0 });
+      toast.success(res.message);
+      await loadNumberLimits(selectedRoundCodeFilter);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error al remover el límite.');
+    } finally {
+      setIsSavingNumberLimits(false);
+    }
+  };
+
+  const handleSaveDefaultLimit = async () => {
+    const defaultVal = defaultLimitInput.trim() ? parseInt(defaultLimitInput, 10) : 0;
+    if (defaultVal < 0) {
+      toast.error('El límite general debe ser un número entero mayor o igual a 0.');
+      return;
+    }
+    setIsSavingNumberLimits(true);
+    try {
+      const res = await setAdminNumberLimits({ defaultLimit: defaultVal });
+      toast.success(res.message);
+      await loadNumberLimits(selectedRoundCodeFilter);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error al actualizar el límite general por defecto.');
+    } finally {
+      setIsSavingNumberLimits(false);
+    }
+  };
+
+  const handleClearAllNumberLimits = async () => {
+    if (!window.confirm('¿Confirmas que deseas eliminar todos los límites específicos y el límite general?')) {
+      return;
+    }
+    setIsSavingNumberLimits(true);
+    try {
+      const res = await setAdminNumberLimits({ clearAll: true });
+      toast.success(res.message);
+      setDefaultLimitInput('');
+      await loadNumberLimits(selectedRoundCodeFilter);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error al limpiar todos los límites.');
+    } finally {
+      setIsSavingNumberLimits(false);
+    }
+  };
+
   useEffect(() => {
     if (!staffInfo) return;
     if (activeTab === 'CONCILIACION') loadOperationsSummary(opsDateFilter);
     if (activeTab === 'RONDA') loadRoundSummary(selectedRoundCodeFilter);
+    if (activeTab === 'LIMITES') loadNumberLimits(selectedRoundCodeFilter);
     if (activeTab === 'RETIROS') loadWithdrawals();
     if (activeTab === 'HISTORIAL') loadMovements(movementsFilterId);
     if (activeTab === 'TRANSFERENCIAS')
@@ -490,6 +603,7 @@ export const AdminPanelPage: React.FC = () => {
     opsDateFilter,
     loadRoundSummary,
     selectedRoundCodeFilter,
+    loadNumberLimits,
     loadWithdrawals,
     loadMovements,
     loadAdminTransfers,
@@ -1056,6 +1170,7 @@ export const AdminPanelPage: React.FC = () => {
       adminOnly: true,
     },
     { key: 'RONDA', label: 'Ronda', icon: CircleDot, adminOnly: true },
+    { key: 'LIMITES', label: 'Límites', icon: Sliders, adminOnly: true },
     { key: 'RETIROS', label: 'Retiros', icon: Clock, adminOnly: true },
     { key: 'HISTORIAL', label: 'Historial', icon: History },
     { key: 'TRANSFERENCIAS', label: 'Transferencias', icon: Send },
@@ -3148,6 +3263,406 @@ export const AdminPanelPage: React.FC = () => {
                   </div>
                 </>
               )}
+            </section>
+          )}
+
+          {/* ==================== SECCIÓN: LÍMITES DE APUESTA POR NÚMERO ==================== */}
+          {activeTab === 'LIMITES' && isAdmin && (
+            <section
+              aria-label="Gestión de límites de apuesta por número"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-6"
+            >
+              {/* Header */}
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-400">
+                      <Sliders className="h-3 w-3" />
+                      Reglas de Mesa
+                    </span>
+                    {numberLimitsData?.activeRoundCode && (
+                      <span className="rounded-full border border-mint-border bg-mint px-2.5 py-0.5 text-[11px] font-extrabold text-forest">
+                        Ronda activa: {numberLimitsData.activeRoundCode}
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="mt-1.5 text-base sm:text-lg font-black text-white flex items-center gap-2">
+                    Límites de Apuesta por Número
+                  </h1>
+                  <p className="text-xs text-petrol-muted">
+                    Establece el importe máximo de monedas permitido para un número específico o para toda la mesa. Al completarse el cupo, las apuestas a ese número se rechazan automáticamente.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => loadNumberLimits(selectedRoundCodeFilter)}
+                  disabled={isLoadingNumberLimits}
+                  className="flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${isLoadingNumberLimits ? 'animate-spin' : ''}`}
+                  />
+                  <span>Actualizar</span>
+                </Button>
+              </div>
+
+              {/* Status summary cards */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-white/5 bg-[#030B1B]/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Límite General
+                  </p>
+                  <p className="mt-1 text-base sm:text-lg font-black text-[#FFC83D]">
+                    {numberLimitsData && numberLimitsData.defaultLimit > 0
+                      ? `${numberLimitsData.defaultLimit.toLocaleString()} monedas`
+                      : 'Sin límite'}
+                  </p>
+                  <p className="text-[10px] text-slate-500">Por defecto para cada número</p>
+                </div>
+                <div className="rounded-xl border border-white/5 bg-[#030B1B]/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Límites Específicos
+                  </p>
+                  <p className="mt-1 text-base sm:text-lg font-black text-[#16E69A]">
+                    {numberLimitsData?.items?.filter((n: AdminNumberLimitItem) => n.isCustom).length || 0} números
+                  </p>
+                  <p className="text-[10px] text-slate-500">Con tope personalizado</p>
+                </div>
+                <div className="rounded-xl border border-white/5 bg-[#030B1B]/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Números Saturados
+                  </p>
+                  <p className="mt-1 text-base sm:text-lg font-black text-rose-400">
+                    {numberLimitsData?.saturatedCount ?? 0} agotados
+                  </p>
+                  <p className="text-[10px] text-slate-500">En la ronda activa</p>
+                </div>
+                <div className="rounded-xl border border-white/5 bg-[#030B1B]/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Total Monedas Ronda
+                  </p>
+                  <p className="mt-1 text-base sm:text-lg font-black text-white">
+                    {(numberLimitsData?.items?.reduce((acc: number, n: AdminNumberLimitItem) => acc + n.currentWagered, 0) || 0).toLocaleString()}
+                  </p>
+                  <p className="text-[10px] text-slate-500">Apostadas en 100 números</p>
+                </div>
+              </div>
+
+              {/* Controles de Configuración */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {/* Tarjeta 1: Configurar límite por número específico */}
+                <div className="rounded-xl border border-white/10 bg-[#030B1B]/70 p-4 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                      <CircleDot className="h-4 w-4 text-[#FFC83D]" />
+                      Límite por Número Específico
+                    </h2>
+                    <span className="text-[11px] text-slate-400">Ej: Máx 500 al #85</span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Define la cantidad máxima de monedas que pueden apostarse a un número específico en la ronda.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                        Número (1 al 100)
+                      </label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="100"
+                        placeholder="Ej. 85"
+                        value={specificNumberInput}
+                        onChange={(e) => setSpecificNumberInput(e.target.value)}
+                        className="h-10 text-center font-black text-lg bg-[#0A162D] text-white border-white/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                        Límite en monedas
+                      </label>
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="Ej. 500 (vacío = sin límite)"
+                        value={specificLimitInput}
+                        onChange={(e) => setSpecificLimitInput(e.target.value)}
+                        className="h-10 text-center font-black text-lg bg-[#0A162D] text-[#FFC83D] border-white/15"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      onClick={handleSaveSpecificNumberLimit}
+                      disabled={isSavingNumberLimits || !specificNumberInput}
+                      className="btn-gold-polished font-black text-xs px-4 py-2"
+                    >
+                      {isSavingNumberLimits ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        `Guardar Límite para #${specificNumberInput || '?'}`
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleRemoveSpecificNumberLimit(parseInt(specificNumberInput, 10))}
+                      disabled={isSavingNumberLimits || !specificNumberInput}
+                      className="font-bold text-xs border border-white/15 text-slate-300 hover:text-white"
+                    >
+                      Remover Límite
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Tarjeta 2: Límite general por defecto */}
+                <div className="rounded-xl border border-white/10 bg-[#030B1B]/70 p-4 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-[#16E69A]" />
+                      Límite General por Defecto
+                    </h2>
+                    <span className="text-[11px] text-slate-400">Aplica a toda la mesa</span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Aplica como tope a cada uno de los 100 números, excepto a los que tengan un límite específico asignado.
+                  </p>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                      Límite general por defecto (monedas)
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="Ej. 1000 (o vacío para ilimitado)"
+                      value={defaultLimitInput}
+                      onChange={(e) => setDefaultLimitInput(e.target.value)}
+                      className="h-10 text-center font-black text-lg bg-[#0A162D] text-[#16E69A] border-white/15"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      onClick={handleSaveDefaultLimit}
+                      disabled={isSavingNumberLimits}
+                      className="btn-gold-polished font-black text-xs px-4 py-2"
+                    >
+                      {isSavingNumberLimits ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        'Guardar Límite General'
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleClearAllNumberLimits}
+                      disabled={isSavingNumberLimits}
+                      className="font-bold text-xs border border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                    >
+                      Restablecer Todos los Límites
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Filtros y visualización de la cuadrícula de 100 números */}
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-black text-white">
+                      Cuadrícula de Números (1 al 100)
+                    </h2>
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                      100 casillas
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-36 sm:w-44">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                      <Input
+                        type="text"
+                        placeholder="Buscar #..."
+                        value={limitsSearchFilter}
+                        onChange={(e) => setLimitsSearchFilter(e.target.value)}
+                        className="h-8 pl-8 text-xs bg-[#030B1B] text-white border-white/15"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#030B1B] p-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setLimitsStatusFilter('TODOS')}
+                        className={`rounded px-2 py-1 font-bold transition-all ${
+                          limitsStatusFilter === 'TODOS'
+                            ? 'bg-[#FFC83D] text-[#030B1B]'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        Todos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLimitsStatusFilter('SATURADOS')}
+                        className={`rounded px-2 py-1 font-bold transition-all ${
+                          limitsStatusFilter === 'SATURADOS'
+                            ? 'bg-rose-500 text-white'
+                            : 'text-rose-400 hover:text-white'
+                        }`}
+                      >
+                        🚫 Saturados
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLimitsStatusFilter('CON_LIMITE')}
+                        className={`rounded px-2 py-1 font-bold transition-all ${
+                          limitsStatusFilter === 'CON_LIMITE'
+                            ? 'bg-[#16E69A] text-[#030B1B]'
+                            : 'text-emerald-400 hover:text-white'
+                        }`}
+                      >
+                        Con Límite
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLimitsStatusFilter('CON_APUESTAS')}
+                        className={`rounded px-2 py-1 font-bold transition-all ${
+                          limitsStatusFilter === 'CON_APUESTAS'
+                            ? 'bg-[#103C80] text-white'
+                            : 'text-blue-300 hover:text-white'
+                        }`}
+                      >
+                        Con Apuestas
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 100 Casillas */}
+                {isLoadingNumberLimits ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+                    <Loader2 className="h-8 w-8 animate-spin text-[#FFC83D]" />
+                    <p className="mt-2 text-xs font-semibold">Cargando límites y apuestas de la mesa...</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-10">
+                    {numberLimitsData?.items
+                      ?.filter((item: AdminNumberLimitItem) => {
+                        if (limitsSearchFilter.trim()) {
+                          const query = limitsSearchFilter.trim();
+                          if (!String(item.number).includes(query)) return false;
+                        }
+                        if (limitsStatusFilter === 'SATURADOS') return item.isReached;
+                        if (limitsStatusFilter === 'CON_LIMITE') return item.isCustom || item.limit > 0;
+                        if (limitsStatusFilter === 'CON_APUESTAS') return item.currentWagered > 0;
+                        return true;
+                      })
+                      .map((item: AdminNumberLimitItem) => {
+                        const isSaturated = item.isReached;
+                        const hasCustomLimit = item.isCustom;
+                        const hasBets = item.currentWagered > 0;
+                        const percent = item.percent ?? 0;
+
+                        return (
+                          <div
+                            key={item.number}
+                            onClick={() => {
+                              setSpecificNumberInput(String(item.number));
+                              if (item.limit > 0) {
+                                setSpecificLimitInput(String(item.limit));
+                              } else {
+                                setSpecificLimitInput('');
+                              }
+                            }}
+                            className={`group relative cursor-pointer rounded-xl border p-2.5 transition-all hover:scale-[1.02] ${
+                              isSaturated
+                                ? 'border-rose-500/80 bg-rose-950/30 shadow-[0_0_15px_rgba(244,63,94,0.2)]'
+                                : hasBets
+                                ? 'border-[#3B69B0]/50 bg-[#0A162D] hover:border-[#FFC83D]/60'
+                                : 'border-white/5 bg-[#030B1B]/70 hover:border-white/20'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span
+                                className={`text-sm font-black tabular-nums ${
+                                  isSaturated
+                                    ? 'text-rose-400'
+                                    : hasCustomLimit
+                                    ? 'text-[#FFC83D]'
+                                    : 'text-white'
+                                }`}
+                              >
+                                #{item.number}
+                              </span>
+                              {isSaturated ? (
+                                <span className="rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-black text-rose-300">
+                                  LLENO
+                                </span>
+                              ) : hasCustomLimit ? (
+                                <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">
+                                  LÍMITE
+                                </span>
+                              ) : item.limit > 0 ? (
+                                <span className="text-[9px] text-slate-400">
+                                  DEF
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {/* Detalle de apuesta y límite */}
+                            <div className="mt-1.5 space-y-1">
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="text-slate-400">Apostado:</span>
+                                <span className="font-extrabold text-white tabular-nums">
+                                  {item.currentWagered}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="text-slate-400">Tope:</span>
+                                <span
+                                  className={`font-black tabular-nums ${
+                                    isSaturated
+                                      ? 'text-rose-300'
+                                      : item.limit > 0
+                                      ? 'text-[#FFC83D]'
+                                      : 'text-slate-500'
+                                  }`}
+                                >
+                                  {item.limit > 0 ? item.limit : '∞'}
+                                </span>
+                              </div>
+
+                              {/* Barra de progreso */}
+                              {item.limit > 0 ? (
+                                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                                  <div
+                                    className={`h-full transition-all duration-300 ${
+                                      isSaturated
+                                        ? 'bg-rose-500'
+                                        : percent > 80
+                                        ? 'bg-amber-400'
+                                        : 'bg-[#16E69A]'
+                                    }`}
+                                    style={{ width: `${Math.min(100, percent)}%` }}
+                                  />
+                                </div>
+                              ) : null}
+                            </div>
+
+                            {/* Hover info tooltip / quick select indicator */}
+                            <div className="mt-2 text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-[9px] font-bold text-[#FFC83D] underline">
+                                Editar
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
             </section>
           )}
 

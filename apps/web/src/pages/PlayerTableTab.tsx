@@ -369,6 +369,13 @@ export const PlayerTableTab: React.FC = () => {
       return;
     }
 
+    if (tableState?.saturatedNumbers?.includes(selectedNumber)) {
+      const msg = `El número #${selectedNumber} ha alcanzado el límite máximo de apuestas permitido para esta ronda. Por favor elige otro número.`;
+      setBetError(msg);
+      toast.error(msg);
+      return;
+    }
+
     // Fijamos la ronda exacta para la que el jugador abrió la hoja de confirmación
     setLockedRoundForConfirm(activeRound);
     setLostConnectionKey(null);
@@ -469,6 +476,13 @@ export const PlayerTableTab: React.FC = () => {
           err.message ||
           `La ronda ${lockedRoundForConfirm.publicCode} cerró sin aceptar la jugada. No se descontaron monedas.`,
         );
+        await loadTableStatus();
+      } else if (
+        err instanceof ApiError &&
+        (err.code === 'NUMBER_LIMIT_REACHED' || err.code === 'NUMBER_LIMIT_EXCEEDED')
+      ) {
+        setBetError(err.message);
+        toast.error(err.message);
         await loadTableStatus();
       } else {
         setBetError(err?.message || 'No se pudo registrar la jugada.');
@@ -969,30 +983,57 @@ export const PlayerTableTab: React.FC = () => {
           >
             {numbersInActiveRange.map((num) => {
               const isSelected = num === selectedNumber;
+              const isSaturated = Boolean(tableState?.saturatedNumbers?.includes(num));
               return (
                 <button
                   key={num}
                   type="button"
-                  onClick={() => setSelectedNumber(num)}
+                  onClick={() => {
+                    setSelectedNumber(num);
+                    if (isSaturated) {
+                      toast.error(
+                        `El número #${num} ha alcanzado el límite máximo de apuestas para esta ronda. Por favor elige otro número.`,
+                      );
+                    }
+                  }}
                   aria-pressed={isSelected}
                   data-testid={`num-btn-${num}`}
-                  className={`relative flex min-h-[48px] sm:min-h-[52px] flex-col items-center justify-center rounded-xl text-sm font-black tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D] ${isSelected
-                    ? 'btn-gold-polished shadow-[0_0_22px_rgba(255,200,61,0.58)]'
-                    : 'border border-[#3B69B0]/40 border-b-2 border-b-[#020817] bg-gradient-to-b from-[#112F68]/95 to-[#081A3D]/95 text-white hover:border-[#FFC83D]/65 active:translate-y-[1px]'
-                    }`}
+                  className={`relative flex min-h-[48px] sm:min-h-[52px] flex-col items-center justify-center rounded-xl text-sm font-black tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D] ${
+                    isSelected
+                      ? isSaturated
+                        ? 'border-2 border-rose-500 bg-gradient-to-b from-rose-600 to-rose-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.6)]'
+                        : 'btn-gold-polished shadow-[0_0_22px_rgba(255,200,61,0.58)]'
+                      : isSaturated
+                      ? 'border border-rose-500/60 border-b-2 border-b-rose-950 bg-gradient-to-b from-rose-950/70 to-[#0A162D] text-rose-300 hover:border-rose-400 active:translate-y-[1px]'
+                      : 'border border-[#3B69B0]/40 border-b-2 border-b-[#020817] bg-gradient-to-b from-[#112F68]/95 to-[#081A3D]/95 text-white hover:border-[#FFC83D]/65 active:translate-y-[1px]'
+                  }`}
                 >
                   <span className="flex items-center gap-0.5 leading-none">
-                    {isSelected && (
+                    {isSelected && !isSaturated && (
                       <Check
                         className="h-3.5 w-3.5 stroke-[3] text-[#030B1B]"
                         aria-hidden="true"
                       />
                     )}
+                    {isSaturated && (
+                      <span className="text-[10px] mr-0.5" aria-hidden="true">
+                        🚫
+                      </span>
+                    )}
                     <span>{num}</span>
                   </span>
-                  {isSelected && (
+                  {isSelected && !isSaturated && (
                     <span className="mt-0.5 text-[8px] sm:text-[9px] font-black uppercase tracking-tighter text-[#030B1B]">
                       Elegido
+                    </span>
+                  )}
+                  {isSaturated && (
+                    <span
+                      className={`mt-0.5 text-[7px] sm:text-[8px] font-black uppercase tracking-tighter ${
+                        isSelected ? 'text-white' : 'text-rose-400'
+                      }`}
+                    >
+                      Lleno
                     </span>
                   )}
                 </button>
@@ -1086,7 +1127,7 @@ export const PlayerTableTab: React.FC = () => {
 
             <Button
               type="submit"
-              variant="gold"
+              variant={tableState?.saturatedNumbers?.includes(selectedNumber) ? 'danger' : 'gold'}
               size="full"
               disabled={!activeRound || remainingSecs <= 60}
               data-testid="btn-open-bet-confirm"
@@ -1094,6 +1135,8 @@ export const PlayerTableTab: React.FC = () => {
               <span>
                 {remainingSecs <= 60
                   ? '🔒 Apuestas cerradas (Minuto 59) · Ruleta por girar'
+                  : tableState?.saturatedNumbers?.includes(selectedNumber)
+                  ? `🚫 Número #${selectedNumber} llegó al límite (Elige otro)`
                   : `Revisar jugada: ${parsedBetAmount || 0} monedas al #${selectedNumber}`}
               </span>
             </Button>
@@ -1904,6 +1947,15 @@ export const PlayerTableTab: React.FC = () => {
             </div>
           )}
 
+          {tableState?.saturatedNumbers?.includes(selectedNumber) && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/80 bg-rose-950/40 p-3 text-xs font-bold text-rose-200"
+            >
+              ⚠️ El número #{selectedNumber} ha alcanzado el límite máximo de apuestas en esta ronda. Por favor elige otro número.
+            </div>
+          )}
+
           <div className="flex items-start gap-2 text-[11px] font-medium text-petrol-muted">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
             <span>
@@ -1927,7 +1979,8 @@ export const PlayerTableTab: React.FC = () => {
               disabled={
                 isSubmittingBet ||
                 isVerifyingLostBet ||
-                Boolean(lostConnectionKey)
+                Boolean(lostConnectionKey) ||
+                Boolean(tableState?.saturatedNumbers?.includes(selectedNumber))
               }
               onClick={handleConfirmBet}
               data-testid="btn-confirm-bet-submit"

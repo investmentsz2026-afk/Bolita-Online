@@ -203,6 +203,9 @@ export async function runPhase5Tests(params: {
     });
     assert.equal(resW.status, 200);
 
+    await testPrisma.round.deleteMany({
+      where: { status: RoundStatus.ABIERTA },
+    });
     tableService.setTestNextRoundForcedWinner(50);
     const openRes = await fetch(`${apiBase}/table/status`);
     const openData: any = await openRes.json();
@@ -268,23 +271,23 @@ export async function runPhase5Tests(params: {
     assert.ok(targetRoundSummary);
     assert.equal(targetRoundSummary.totalWagered, 15);
     assert.equal(targetRoundSummary.totalTickets, 2);
-    assert.equal(targetRoundSummary.expectedTotalPayout, 1050);
-    assert.equal(targetRoundSummary.creditedTotalPayout, 700);
+    assert.equal(targetRoundSummary.expectedTotalPayout, 1200);
+    assert.equal(targetRoundSummary.creditedTotalPayout, 800);
     assert.equal(targetRoundSummary.pendingTicketsCount, 1);
     assert.equal(
       targetRoundSummary.discrepancyAmount,
-      350,
-      'El panel muestra exactamente la diferencia de 350 monedas pendientes de acreditar',
+      400,
+      'El panel muestra exactamente la diferencia de 400 monedas pendientes de acreditar',
     );
     assert.equal(targetRoundSummary.hasDiscrepancy, true);
 
     // Verificar separación entre resultado del juego y caja
     assert.equal(opsMid.gameResult.totalWagered, 15);
-    assert.equal(opsMid.gameResult.totalCreditedPrizes, 700);
+    assert.equal(opsMid.gameResult.totalCreditedPrizes, 800);
     assert.equal(
       opsMid.gameResult.netGameResult,
-      15 - 700,
-      'El resultado del juego es exclusivamente Apuestas (15) menos Premios (700) = -685 (la recarga de 500 no altera el resultado del juego)',
+      15 - 800,
+      'El resultado del juego es exclusivamente Apuestas (15) menos Premios (800) = -785 (la recarga de 500 no altera el resultado del juego)',
     );
     assert.ok(opsMid.cashierSummary.recharges.totalAmount >= 500);
 
@@ -301,11 +304,11 @@ export async function runPhase5Tests(params: {
     assert.equal(detailMid.discrepancyTickets[0].ticketCode, p2TicketCode);
     assert.equal(detailMid.discrepancyTickets[0].explainsDifference, true);
     assert.ok(
-      detailMid.discrepancyTickets[0].differenceReason.includes('350'),
-      'El detalle identifica el ticket pendiente y explica las 350 monedas de diferencia',
+      detailMid.discrepancyTickets[0].differenceReason.includes('400'),
+      'El detalle identifica el ticket pendiente y explica las 400 monedas de diferencia',
     );
     console.log(
-      ` -> Detección de diferencia verificada: ticket ${p2TicketCode} identificado con +350 monedas pendientes y caja separada del juego.`,
+      ` -> Detección de diferencia verificada: ticket ${p2TicketCode} identificado con +400 monedas pendientes y caja separada del juego.`,
     );
 
     // =========================================================================
@@ -377,8 +380,8 @@ export async function runPhase5Tests(params: {
       assert.equal(detailAfterRes.status, 200);
       const detailAfter: any = await detailAfterRes.json();
       assert.equal(detailAfter.round.status, 'LIQUIDADA');
-      assert.equal(detailAfter.round.expectedTotalPayout, 1050);
-      assert.equal(detailAfter.round.creditedTotalPayout, 1050);
+      assert.equal(detailAfter.round.expectedTotalPayout, 1200);
+      assert.equal(detailAfter.round.creditedTotalPayout, 1200);
       assert.equal(detailAfter.round.pendingTicketsCount, 0);
       assert.equal(detailAfter.round.discrepancyAmount, 0);
       assert.equal(detailAfter.discrepancyTicketsCount, 0);

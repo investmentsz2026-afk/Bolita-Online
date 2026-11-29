@@ -225,11 +225,11 @@ export async function runPhase3Tests(params: {
     );
     assert.equal(betP1Data.ticket.chosenNumber, 50);
     assert.equal(betP1Data.ticket.amount, 10);
-    assert.equal(betP1Data.ticket.multiplier, 70);
+    assert.equal(betP1Data.ticket.multiplier, 80);
     assert.equal(
       betP1Data.ticket.possiblePayout,
-      700,
-      'El premio posible del ticket de 10 monedas es 700 (70x1)',
+      800,
+      'El premio posible del ticket de 10 monedas es 800 (80x1)',
     );
     assert.equal(
       betP1Data.ticket.commitmentHash,
@@ -271,7 +271,7 @@ export async function runPhase3Tests(params: {
     assert.equal(betMovementsP1.length, 1, 'Un único débito de 10 en historial');
     assert.equal(betMovementsP1[0].amount, 10);
     console.log(
-      ` -> Criterios A y B verificados: Ronda ${round1Code}, Tickets ${betP1Data.ticket.ticketCode} y ${betP2Data.ticket.ticketCode}, saldo 290/200 y premio 700.`,
+      ` -> Criterios A y B verificados: Ronda ${round1Code}, Tickets ${betP1Data.ticket.ticketCode} y ${betP2Data.ticket.ticketCode}, saldo 290/200 y premio 800.`,
     );
 
     // =========================================================================
@@ -540,7 +540,7 @@ export async function runPhase3Tests(params: {
     );
     assert.equal(num50Exposure.ticketCount, 2);
     assert.equal(num50Exposure.totalAmount, 30);
-    assert.equal(num50Exposure.potentialPayout, 2100);
+    assert.equal(num50Exposure.potentialPayout, 2400);
 
     const modRoundSummaryRes = await fetch(`${apiBase}/admin/round-summary`, {
       headers: { Cookie: sMod.cookie, 'X-Requested-With': 'bolita-web' },

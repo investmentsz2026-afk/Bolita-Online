@@ -143,9 +143,10 @@ export async function runPhase6Tests(params: {
   const stateData = await stateRes.json();
   const targetRoundCode = stateData.activeRound.publicCode;
   const closesAtDate = new Date(stateData.activeRound.closesAt);
+  const bettingClosesAt = new Date(closesAtDate.getTime() - 60_000);
 
-  // A) Instante estrictamente anterior: closesAt - 1 segundo
-  clock.setControlledTime(new Date(closesAtDate.getTime() - 1000));
+  // A) Instante estrictamente anterior al cierre de apuestas: bettingClosesAt - 1 segundo
+  clock.setControlledTime(new Date(bettingClosesAt.getTime() - 1000));
   const betBeforeRes = await fetch(`${apiBase}/table/bets`, {
     method: 'POST',
     headers: authHeaders(sP1),
@@ -165,8 +166,8 @@ export async function runPhase6Tests(params: {
   assert.equal(betBeforeData.ticket.chosenNumber, 15);
   console.log(' -> Instante estrictamente anterior (now < closesAt): aceptada con 200 OK.');
 
-  // B) Instante exacto del cierre: closesAt
-  clock.setControlledTime(closesAtDate);
+  // B) Instante exacto del cierre: bettingClosesAt
+  clock.setControlledTime(bettingClosesAt);
   const betExactRes = await fetch(`${apiBase}/table/bets`, {
     method: 'POST',
     headers: authHeaders(sP1),
@@ -187,7 +188,7 @@ export async function runPhase6Tests(params: {
   console.log(' -> Instante exacto de cierre (now == closesAt): rechazada con 409 ROUND_CLOSED.');
 
   // C) Petición que cruza el cierre mientras espera el candado
-  clock.setControlledTime(new Date(closesAtDate.getTime() + 1500));
+  clock.setControlledTime(new Date(bettingClosesAt.getTime() + 1500));
   const betAfterRes = await fetch(`${apiBase}/table/bets`, {
     method: 'POST',
     headers: authHeaders(sP2),
@@ -219,22 +220,22 @@ export async function runPhase6Tests(params: {
   // -------------------------------------------------------------------------
   console.log('\n[Fase 6 - 2. Control Atómico de Exposición] Probando configuración y concurrencia...');
 
-  // Configurar límite de exposición a 3.500 monedas de premio comprometido
+  // Configurar límite de exposición a 4.000 monedas de premio comprometido (50 * 80x)
   const setLimitRes = await fetch(`${apiBase}/admin/exposure-limit`, {
     method: 'POST',
     headers: authHeaders(sAdmin),
-    body: JSON.stringify({ maxExposurePerNumber: 3500 }),
+    body: JSON.stringify({ maxExposurePerNumber: 4000 }),
   });
   assert.equal(setLimitRes.status, 201);
   const setLimitData = await setLimitRes.json();
-  assert.equal(setLimitData.maxExposurePerNumber, 3500);
+  assert.equal(setLimitData.maxExposurePerNumber, 4000);
 
   // Consultar estado de la nueva ronda abierta
   const newRoundState = await tableService.ensureActiveRound();
   const currentRoundCode = newRoundState.activeRound!.publicCode;
   clock.setControlledTime(new Date(newRoundState.activeRound!.openedAt.getTime() + 60000));
 
-  // A) Apuesta de 50 monedas al #77: 50 * 70 = 3.500 de premio (exactamente el límite)
+  // A) Apuesta de 50 monedas al #77: 50 * 80 = 4.000 de premio (exactamente el límite)
   const betMaxOkRes = await fetch(`${apiBase}/table/bets`, {
     method: 'POST',
     headers: authHeaders(sP1),
@@ -246,7 +247,7 @@ export async function runPhase6Tests(params: {
     }),
   });
   assert.equal(betMaxOkRes.status, 200, 'Apuesta que llena el límite debe ser aceptada (200)');
-  console.log(' -> Apuesta de 50 monedas al #77 (3.500 de premio potencial) aceptada (200).');
+  console.log(' -> Apuesta de 50 monedas al #77 (4.000 de premio potencial) aceptada (200).');
 
   // B) Siguiente apuesta al #77 de 10 monedas: superaría el límite (3.500 + 700 = 4.200 > 3.500)
   const p2BalanceBefore = (await testPrisma.user.findUniqueOrThrow({ where: { id: p2.id } })).balance;
@@ -305,7 +306,7 @@ export async function runPhase6Tests(params: {
   assert.deepEqual(
     statuses,
     [200, 409],
-    'De dos apuestas simultáneas de 50 monedas al mismo número con límite 3.500, exactamente 1 debe ser 200 y 1 rechazada con 409',
+    'De dos apuestas simultáneas de 50 monedas al mismo número con límite 4.000, exactamente 1 debe ser 200 y 1 rechazada con 409',
   );
   console.log(' -> Concurrencia atómica sobre el mismo número verificada: exactamente 1 aceptada (200) y 1 rechazada (409).');
 
@@ -317,7 +318,89 @@ export async function runPhase6Tests(params: {
   });
 
   // -------------------------------------------------------------------------
-  // 3. CONTROL EXPLÍCITO DE OPERACIONES (Killswitch en Producción)
+  // 3. MÓDULO DE LÍMITES DE APUESTA POR NÚMERO (Configuración por número y por defecto)
+  // -------------------------------------------------------------------------
+  console.log('\n[Fase 6 - 3. Límites de Apuesta por Número] Verificando módulo de límites...');
+
+  // Configurar límite específico de 500 monedas para el número 85
+  const setNumberLimitRes = await fetch(`${apiBase}/admin/number-limits`, {
+    method: 'POST',
+    headers: authHeaders(sAdmin),
+    body: JSON.stringify({ number: 85, limit: 500 }),
+  });
+  assert.equal(setNumberLimitRes.status, 201);
+  const setNumberLimitData = await setNumberLimitRes.json();
+  assert.equal(setNumberLimitData.customLimits['85'], 500);
+
+  // A) P1 apuesta 300 monedas al #85 -> aceptada (200)
+  const betLim1Res = await fetch(`${apiBase}/table/bets`, {
+    method: 'POST',
+    headers: authHeaders(sP1),
+    body: JSON.stringify({
+      roundPublicId: currentRoundCode,
+      chosenNumber: 85,
+      amount: 300,
+      idempotencyKey: `f6_bet_num_lim1_${suffix}`,
+    }),
+  });
+  assert.equal(betLim1Res.status, 200, 'Apuesta de 300 a número con límite 500 debe ser aceptada (200)');
+
+  // B) P2 apuesta 200 monedas al #85 -> aceptada (200), completa exactamente los 500
+  const betLim2Res = await fetch(`${apiBase}/table/bets`, {
+    method: 'POST',
+    headers: authHeaders(sP2),
+    body: JSON.stringify({
+      roundPublicId: currentRoundCode,
+      chosenNumber: 85,
+      amount: 200,
+      idempotencyKey: `f6_bet_num_lim2_${suffix}`,
+    }),
+  });
+  assert.equal(betLim2Res.status, 200, 'Apuesta que llena el límite de 500 debe ser aceptada (200)');
+
+  // C) P3 intenta apostar 10 monedas al #85 -> rechazada con 409 NUMBER_LIMIT_REACHED
+  const p3BalBefore = (await testPrisma.user.findUniqueOrThrow({ where: { id: p3.id } })).balance;
+  const betLim3Res = await fetch(`${apiBase}/table/bets`, {
+    method: 'POST',
+    headers: authHeaders(sP3),
+    body: JSON.stringify({
+      roundPublicId: currentRoundCode,
+      chosenNumber: 85,
+      amount: 10,
+      idempotencyKey: `f6_bet_num_lim3_${suffix}`,
+    }),
+  });
+  assert.equal(betLim3Res.status, 409, 'Apuesta a número que alcanzó su límite debe ser rechazada con 409');
+  const betLim3Data = await betLim3Res.json();
+  assert.equal(betLim3Data.code, 'NUMBER_LIMIT_REACHED');
+  assert.match(betLim3Data.message, /alcanzado el l\u00EDmite m\u00E1ximo de apuestas/i);
+
+  const p3BalAfter = (await testPrisma.user.findUniqueOrThrow({ where: { id: p3.id } })).balance;
+  assert.equal(p3BalAfter, p3BalBefore, 'El saldo del jugador permanece intacto tras el rechazo');
+
+  // D) Consultar endpoint de administración de límites y verificar estado de ocupación del #85
+  const adminLimitsRes = await fetch(`${apiBase}/admin/number-limits`, {
+    headers: authHeaders(sAdmin),
+  });
+  assert.equal(adminLimitsRes.status, 200);
+  const adminLimitsData = await adminLimitsRes.json();
+  const num85 = adminLimitsData.items.find((item: any) => item.number === 85);
+  assert.ok(num85);
+  assert.equal(num85.limit, 500);
+  assert.equal(num85.currentWagered, 500);
+  assert.equal(num85.isReached, true);
+  assert.equal(num85.remaining, 0);
+
+  // E) Limpiar límites para no afectar tests futuros
+  await fetch(`${apiBase}/admin/number-limits`, {
+    method: 'POST',
+    headers: authHeaders(sAdmin),
+    body: JSON.stringify({ clearAll: true }),
+  });
+  console.log(' -> Módulo de límites por número verificado con éxito: límite 500 alcanzado y rechazo atómico con saldo intacto.');
+
+  // -------------------------------------------------------------------------
+  // 4. CONTROL EXPLÍCITO DE OPERACIONES (Killswitch en Producción)
   // -------------------------------------------------------------------------
   console.log('\n[Fase 6 - 3. Killswitch de Operaciones] Probando control explícito de Edy...');
 

@@ -115,6 +115,38 @@ export class AdminController {
   }
 
   /**
+   * Módulo de Administración de Límites de Apuestas por Número:
+   * Consulta el estado de los 100 números, límites asignados y saturación en la ronda activa.
+   */
+  @Get('number-limits')
+  @Roles(UserRole.ADMINISTRADOR)
+  async getNumberLimits(@Query('roundPublicId') roundPublicId?: string) {
+    return this.tableService.getAdminNumberLimitsSummary(roundPublicId);
+  }
+
+  /**
+   * Guarda o actualiza límites de apuesta por número o límite por defecto general.
+   */
+  @Post('number-limits')
+  @Roles(UserRole.ADMINISTRADOR)
+  async setNumberLimits(
+    @Body()
+    body: {
+      defaultLimit?: number;
+      number?: number;
+      limit?: number;
+      customLimits?: Record<number, number>;
+      clearAll?: boolean;
+    },
+  ) {
+    const updated = await this.tableService.setNumberBetLimitsConfig(body);
+    return {
+      message: 'Configuración de límites de apuesta guardada con éxito.',
+      ...updated,
+    };
+  }
+
+  /**
    * Control explícito de operaciones en producción (Killswitch · Fase 6 · Edy)
    */
   @Get('operations-toggle')

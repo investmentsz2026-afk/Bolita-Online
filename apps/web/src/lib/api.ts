@@ -568,17 +568,14 @@ export interface SendTransferInput {
 
 export interface SendTransferResponse {
   success: boolean;
-  message: string;
   transfer: {
     id: string;
     amount: number;
+    recipientDisplayName: string;
+    recipientPublicId: string;
     message: string | null;
     createdAt: string;
-    recipient: {
-      publicId: string;
-      displayName: string;
-    };
-    newSenderAvailableCoins: number;
+    newBalance: number;
   };
 }
 
@@ -606,32 +603,29 @@ export interface AdminCoinTransferItem {
   message: string | null;
   createdAt: string;
   sender: {
-    id: string;
+    displayName: string;
     publicId: string;
-    username: string;
-    fullName: string;
+    balance: number;
   };
   recipient: {
-    id: string;
+    displayName: string;
     publicId: string;
-    username: string;
-    fullName: string;
+    balance: number;
   };
 }
 
 export interface AdminTransfersResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  stats: {
+    totalAmountAllTime: number;
+    totalTransfersAllTime: number;
+    totalAmountToday: number;
+    totalTransfersToday: number;
+  };
   transfers: AdminCoinTransferItem[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-  };
-  metrics: {
-    totalCount: number;
-    totalTransferredCoins: number;
-    todayTransferredCoins: number;
-  };
 }
 
 export async function searchTransferRecipient(publicId: string): Promise<SearchRecipientResponse> {

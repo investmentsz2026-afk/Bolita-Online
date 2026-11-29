@@ -3493,7 +3493,7 @@ export const AdminPanelPage: React.FC = () => {
                     Transferido Hoy
                   </span>
                   <span className="mt-1 block text-2xl font-black text-petrol tabular-nums">
-                    {transfersData?.metrics.todayTransferredCoins ?? 0}{' '}
+                    {transfersData?.stats?.totalAmountToday ?? 0}{' '}
                     <span className="text-xs font-bold text-petrol-muted">monedas</span>
                   </span>
                 </div>
@@ -3503,7 +3503,7 @@ export const AdminPanelPage: React.FC = () => {
                     Total Acumulado
                   </span>
                   <span className="mt-1 block text-2xl font-black text-petrol tabular-nums">
-                    {transfersData?.metrics.totalTransferredCoins ?? 0}{' '}
+                    {transfersData?.stats?.totalAmountAllTime ?? 0}{' '}
                     <span className="text-xs font-bold text-petrol-muted">monedas</span>
                   </span>
                 </div>
@@ -3513,7 +3513,7 @@ export const AdminPanelPage: React.FC = () => {
                     Total Operaciones
                   </span>
                   <span className="mt-1 block text-2xl font-black text-forest tabular-nums">
-                    {transfersData?.metrics.totalCount ?? 0}{' '}
+                    {transfersData?.stats?.totalTransfersAllTime ?? 0}{' '}
                     <span className="text-xs font-bold text-petrol-muted">envíos</span>
                   </span>
                 </div>
@@ -3593,9 +3593,9 @@ export const AdminPanelPage: React.FC = () => {
                             {/* Emisor */}
                             <div className="flex items-center gap-1.5 rounded-xl border border-ivory-border bg-ivory-warm px-2.5 py-1">
                               <span className="text-[10px] font-black uppercase text-petrol-muted">De:</span>
-                              <strong className="text-petrol font-black">{t.sender.fullName}</strong>
+                              <strong className="text-petrol font-black">{t.sender?.displayName ?? 'Jugador'}</strong>
                               <span className="font-extrabold text-forest tabular-nums text-[11px]">
-                                ({t.sender.publicId})
+                                ({t.sender?.publicId ?? '—'})
                               </span>
                             </div>
 
@@ -3604,9 +3604,9 @@ export const AdminPanelPage: React.FC = () => {
                             {/* Receptor */}
                             <div className="flex items-center gap-1.5 rounded-xl border border-mint-border bg-mint px-2.5 py-1">
                               <span className="text-[10px] font-black uppercase text-forest">Para:</span>
-                              <strong className="text-petrol font-black">{t.recipient.fullName}</strong>
+                              <strong className="text-petrol font-black">{t.recipient?.displayName ?? 'Jugador'}</strong>
                               <span className="font-extrabold text-forest tabular-nums text-[11px]">
-                                ({t.recipient.publicId})
+                                ({t.recipient?.publicId ?? '—'})
                               </span>
                             </div>
                           </div>
@@ -3636,11 +3636,11 @@ export const AdminPanelPage: React.FC = () => {
                   </div>
 
                   {/* Paginación */}
-                  {transfersData.pagination.totalPages > 1 && (
+                  {(transfersData.totalPages ?? 1) > 1 && (
                     <div className="flex items-center justify-between border-t border-ivory-border pt-3">
                       <span className="text-xs font-bold text-petrol-muted">
-                        Página {transfersData.pagination.page} de {transfersData.pagination.totalPages} (
-                        {transfersData.pagination.total} en total)
+                        Página {transfersData.page} de {transfersData.totalPages} (
+                        {transfersData.totalCount} en total)
                       </span>
                       <div className="flex gap-1.5">
                         <Button
@@ -3662,7 +3662,7 @@ export const AdminPanelPage: React.FC = () => {
                           variant="secondary"
                           size="sm"
                           disabled={
-                            transfersPage >= transfersData.pagination.totalPages ||
+                            transfersPage >= (transfersData.totalPages ?? 1) ||
                             isLoadingTransfers
                           }
                           onClick={() => {

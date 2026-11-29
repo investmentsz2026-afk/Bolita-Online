@@ -135,7 +135,7 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
 
       if (res.success) {
         toast.success(`¡Enviaste ${numericAmount} monedas a ${recipient.displayName}!`, {
-          description: `Tu nuevo saldo disponible es ${res.transfer.newSenderAvailableCoins} monedas.`,
+          description: `Tu nuevo saldo disponible es ${res.transfer.newBalance} monedas.`,
           duration: 4500,
         });
 

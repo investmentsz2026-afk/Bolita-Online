@@ -207,7 +207,7 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                       }}
                       placeholder="Ejemplo: BL-G293FS"
                       maxLength={15}
-                      className="flex-1 rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-sm font-bold uppercase tracking-wide text-petrol placeholder:text-petrol-muted/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20"
+                      className="flex-1 rounded-xl border border-slate-500/40 bg-[#071226]/95 px-3.5 py-2.5 text-sm font-bold uppercase tracking-wide text-white placeholder:text-slate-400/70 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
                     />
                     <Button
                       type="button"
@@ -226,30 +226,30 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                   </div>
 
                   {searchError && (
-                    <div className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <div className="flex items-center gap-1.5 rounded-xl border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                       <span>{searchError}</span>
                     </div>
                   )}
                 </div>
               ) : (
                 /* Tarjeta de jugador verificado */
-                <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/80 p-3.5 space-y-2">
+                <div className="rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/15 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-[#031A14]">
                         <UserCheck className="h-5 w-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-black text-emerald-950">
+                          <span className="text-sm font-black text-white">
                             {recipient.displayName}
                           </span>
-                          <span className="rounded-md bg-emerald-200 px-1.5 py-0.5 text-[10px] font-black text-emerald-900">
+                          <span className="rounded-md bg-emerald-400/25 border border-emerald-400/50 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">
                             VERIFICADO
                           </span>
                         </div>
-                        <span className="text-xs font-bold text-emerald-800 tabular-nums">
+                        <span className="text-xs font-bold text-emerald-300 tabular-nums">
                           ID: {recipient.publicId}
                         </span>
                       </div>
@@ -260,7 +260,7 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                         setRecipient(null);
                         setTargetIdInput('');
                       }}
-                      className="rounded-lg p-1.5 text-emerald-800 hover:bg-emerald-100 transition-colors"
+                      className="rounded-lg p-1.5 text-emerald-300 hover:bg-emerald-500/20 transition-colors"
                       title="Cambiar jugador"
                     >
                       <X className="h-4 w-4" />
@@ -289,9 +289,9 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0"
-                  className="w-full rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-lg font-black tabular-nums text-petrol placeholder:text-petrol-muted/50 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20"
+                  className="w-full rounded-xl border border-slate-500/40 bg-[#071226]/95 px-3.5 py-2.5 text-lg font-black tabular-nums text-white placeholder:text-slate-400/50 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
                 />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-petrol-muted">
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-400">
                   monedas
                 </span>
               </div>
@@ -306,8 +306,8 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                     onClick={() => setAmount(String(q))}
                     className={`rounded-lg border px-2.5 py-1 text-xs font-black transition-all ${
                       amount === String(q)
-                        ? 'border-forest bg-forest text-white'
-                        : 'border-ivory-border bg-white text-petrol hover:border-mint-border hover:bg-mint/40 disabled:opacity-40 disabled:pointer-events-none'
+                        ? 'border-amber-300 bg-amber-400 text-[#050C1B]'
+                        : 'border-slate-500/40 bg-[#071226] text-white hover:border-amber-400/60 disabled:opacity-40 disabled:pointer-events-none'
                     }`}
                   >
                     +{q}
@@ -341,7 +341,7 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Ej. ¡Para tu jugada en la siguiente ronda!"
-                className="w-full rounded-xl border border-ivory-border bg-white px-3.5 py-2 text-xs font-medium text-petrol placeholder:text-petrol-muted/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20"
+                className="w-full rounded-xl border border-slate-500/40 bg-[#071226]/95 px-3.5 py-2 text-xs font-medium text-white placeholder:text-slate-400/60 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
               />
             </div>
 
@@ -364,8 +364,8 @@ export const SendCoinsModal: React.FC<SendCoinsModalProps> = ({
           /* Paso de Confirmación Final */
           <div className="space-y-4 pt-1">
             <div className="rounded-2xl border-2 border-gold-edge bg-gold-light/40 p-4 space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-amber-700" />
+              <h4 className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-amber-400" />
                 Confirmación de Transferencia
               </h4>
 

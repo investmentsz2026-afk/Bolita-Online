@@ -104,7 +104,7 @@ export const LiveRouletteSpinModal: React.FC<LiveRouletteSpinModalProps> = ({
               </p>
             </div>
           ) : roundTickets.length > 0 ? (
-            <div className="rounded-xl border border-ivory-border bg-white p-2.5 text-center text-xs text-petrol-muted">
+            <div className="rounded-xl border border-slate-500/35 bg-[#071226]/95 p-2.5 text-center text-xs text-slate-300">
               Número ganador: <strong>#{round.revealedWinningNumber}</strong>. Tus jugadas fueron a otros números.
             </div>
           ) : (

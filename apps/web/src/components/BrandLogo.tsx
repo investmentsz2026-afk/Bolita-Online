@@ -9,7 +9,7 @@ interface BrandLogoProps {
 
 /**
  * Componente de identidad de marca oficial de Bolita Online:
- * Muestra el logo oficial con corona dorada, orbe central y anillo cósmico.
+ * Logo oficial con corona dorada, orbe central y anillo cósmico sobre fondo oscuro de lujo.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'full',
@@ -27,7 +27,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     return (
       <span
         className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs border border-gold-edge/50 bg-[#071329]',
+          'inline-flex shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-[0_0_14px_rgba(251,191,36,0.35)] border border-amber-400/60 bg-[#071329]',
           dimClass,
           className,
         )}
@@ -49,7 +49,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <div className={cn('inline-flex items-center gap-2.5', className)}>
       <span
         className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-sm border border-gold-edge/50 bg-[#071329]',
+          'inline-flex shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-[0_0_16px_rgba(251,191,36,0.38)] border border-amber-400/65 bg-[#071329]',
           badgeDim,
         )}
         aria-hidden="true"
@@ -61,10 +61,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         />
       </span>
       <span className="flex flex-col text-left leading-tight">
-        <span className="font-black text-petrol tracking-tight text-base sm:text-lg">
-          Bolita <span className="text-forest">Online</span>
+        <span className="font-black text-white tracking-tight text-base sm:text-lg">
+          Bolita <span className="text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]">Online</span>
         </span>
-        <span className="text-[9px] font-extrabold uppercase tracking-widest text-gold-dark">
+        <span className="text-[9px] font-extrabold uppercase tracking-widest text-emerald-400">
           Sorteos Criptográficos
         </span>
       </span>

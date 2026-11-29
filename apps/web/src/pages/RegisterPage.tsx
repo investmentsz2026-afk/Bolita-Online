@@ -101,7 +101,7 @@ export const RegisterPage: React.FC = () => {
           <BrandLogo variant="full" size="sm" />
         </div>
 
-        <main className="rounded-2xl border border-ivory-border bg-white p-5 sm:p-6 shadow-card">
+        <main className="casino-card-gold p-5 sm:p-6">
           <div className="mb-4">
             <h1 className="text-xl font-extrabold text-petrol">
               Crear cuenta de jugador

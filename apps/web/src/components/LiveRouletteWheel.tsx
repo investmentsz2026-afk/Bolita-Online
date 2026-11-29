@@ -352,7 +352,7 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
       {!isSpinning && (
         <div className="space-y-2">
           {myTicketsForRound.length === 0 ? (
-            <div className="rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-center text-xs font-bold text-petrol-muted">
+            <div className="rounded-xl border border-slate-500/35 bg-[#071226]/95 px-3.5 py-2.5 text-center text-xs font-bold text-slate-300">
               Número ganador oficial de la ronda {round.publicCode}:{' '}
               <strong className="text-petrol">#{winningNumber}</strong>. No
               participaste en esta ronda.
@@ -380,7 +380,7 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
             <div
               role="status"
               data-testid="roulette-user-no-prize-banner"
-              className="flex items-center justify-between gap-2 rounded-xl border border-ivory-border bg-white px-3.5 py-2.5 text-xs font-bold text-petrol-muted"
+              className="flex items-center justify-between gap-2 rounded-xl border border-slate-500/35 bg-[#071226]/95 px-3.5 py-2.5 text-xs font-bold text-slate-300"
             >
               <span className="flex items-center gap-1.5">
                 <TicketIcon className="h-4 w-4 text-petrol-soft" />

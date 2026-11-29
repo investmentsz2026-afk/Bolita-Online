@@ -53,8 +53,8 @@ export const BetResultNoticeModal: React.FC<BetResultNoticeModalProps> = ({
           data-testid="bet-result-notice-modal"
           className={`max-w-sm overflow-hidden p-0 border-2 ${
             data.isWinner
-              ? 'border-gold shadow-2xl bg-gradient-to-b from-mint-soft via-white to-white'
-              : 'border-ivory-border shadow-lg bg-white'
+              ? 'border-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.35)] bg-gradient-to-b from-[#0E2439] via-[#09162B] to-[#061022]'
+              : 'border-slate-500/40 shadow-lg bg-[#0A162D]'
           }`}
         >
           {/* Banner Superior Decorativo */}
@@ -69,7 +69,7 @@ export const BetResultNoticeModal: React.FC<BetResultNoticeModalProps> = ({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-yellow-300/30 via-transparent to-transparent pointer-events-none" />
             )}
 
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-md relative">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#071226] border border-amber-400/50 shadow-md relative">
               {data.isWinner ? (
                 <Trophy className="h-9 w-9 text-gold-dark animate-bounce" />
               ) : (
@@ -155,13 +155,13 @@ export const BetResultNoticeModal: React.FC<BetResultNoticeModalProps> = ({
                     <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
                       Tus números
                     </span>
-                    <span className="mt-0.5 inline-block rounded-lg border border-ivory-border bg-white px-2.5 py-0.5 text-sm font-extrabold text-petrol tabular-nums">
+                    <span className="mt-0.5 inline-block rounded-lg border border-slate-500/40 bg-[#071226] px-2.5 py-0.5 text-sm font-extrabold text-white tabular-nums">
                       {chosenNumbers}
                     </span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-ivory-border bg-white p-3.5 text-[11px] leading-relaxed text-petrol-muted space-y-2">
+                <div className="rounded-xl border border-slate-500/35 bg-[#071226]/95 p-3.5 text-[11px] leading-relaxed text-slate-300 space-y-2">
                   <p className="font-medium">
                     En esta ronda no lograste acertar el número premiado ({data.roundPublicId}).
                   </p>

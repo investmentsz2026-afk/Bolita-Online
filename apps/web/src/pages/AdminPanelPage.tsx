@@ -973,8 +973,8 @@ export const AdminPanelPage: React.FC = () => {
   if (accessDenied || user?.role === 'JUGADOR') {
     return (
       <div className="min-h-dvh bg-ivory text-petrol flex items-center justify-center px-4 py-8">
-        <main className="w-full max-w-md rounded-2xl border border-rose-300 bg-white p-6 text-center shadow-card space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-700">
+        <main className="w-full max-w-md rounded-2xl border border-rose-400/50 bg-[#0A162D]/95 p-6 text-center shadow-card space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/40 bg-rose-500/15 text-rose-400">
             <Lock className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-extrabold text-petrol">
@@ -1070,7 +1070,7 @@ export const AdminPanelPage: React.FC = () => {
   return (
     <div className="min-h-dvh bg-ivory text-petrol flex flex-col">
       {/* Encabezado móvil compacto: 1 sola fila limpia con símbolo "b", sección activa y botón de Menú */}
-      <header className="sticky top-0 z-30 border-b border-ivory-border bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-ivory-border bg-[#050C1B]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo variant="symbol" size="md" />
@@ -1232,7 +1232,7 @@ export const AdminPanelPage: React.FC = () => {
           className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between"
         >
           <div className="space-y-4">
-            <nav className="space-y-1.5 rounded-2xl border border-ivory-border bg-white p-3 shadow-card">
+            <nav className="space-y-1.5 rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-3 shadow-card">
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 const isCurrent = activeTab === tab.key;
@@ -1254,7 +1254,7 @@ export const AdminPanelPage: React.FC = () => {
               })}
             </nav>
 
-            <div className="rounded-2xl border border-ivory-border bg-white p-3.5 shadow-card text-xs text-petrol-muted space-y-1">
+            <div className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-3.5 shadow-card text-xs text-petrol-muted space-y-1">
               <p className="font-extrabold text-petrol">Entorno del panel</p>
               {staffInfo && (
                 <p>
@@ -1279,7 +1279,7 @@ export const AdminPanelPage: React.FC = () => {
           {globalError && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs font-semibold text-rose-900"
+              className="flex items-start gap-2.5 rounded-xl border border-rose-400/50 bg-rose-500/15 p-3.5 text-xs font-semibold text-rose-200"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{globalError}</span>
@@ -1290,7 +1290,7 @@ export const AdminPanelPage: React.FC = () => {
           {staffInfo?.role === 'MODERADOR' && staffInfo.quota && (
             <section
               aria-label="Tu cupo diario de recargas"
-              className="rounded-2xl border border-mint-border bg-white p-4 shadow-card space-y-2.5"
+              className="rounded-2xl border border-mint-border bg-[#0A162D]/95 p-4 shadow-card space-y-2.5"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-forest">
@@ -1344,7 +1344,7 @@ export const AdminPanelPage: React.FC = () => {
               {/* Buscador compacto por ID público */}
               <section
                 aria-label="Buscador de jugador en Caja"
-                className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card space-y-3"
+                className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 shadow-card space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h1 className="text-base font-extrabold text-petrol">
@@ -1433,7 +1433,7 @@ export const AdminPanelPage: React.FC = () => {
                 {opFieldError && !cashierTarget && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-900"
+                    className="rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs font-bold text-rose-200"
                   >
                     {opFieldError}
                   </div>
@@ -1444,7 +1444,7 @@ export const AdminPanelPage: React.FC = () => {
               {cashierTarget && (
                 <section
                   aria-label="Operación sobre jugador seleccionado"
-                  className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card space-y-4"
+                  className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 shadow-card space-y-4"
                 >
                   {/* Resumen compacto del jugador: Nombre, ID, Estado y Saldos en una sola franja clara */}
                   <div className="rounded-xl border border-mint-border bg-mint-soft p-3 space-y-2">
@@ -1459,7 +1459,7 @@ export const AdminPanelPage: React.FC = () => {
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                           cashierTarget.player.status === 'ACTIVO'
                             ? 'bg-mint text-forest border border-mint-border'
-                            : 'bg-rose-100 text-rose-800 border border-rose-300'
+                            : 'bg-rose-500/20 text-rose-300 border border-rose-400/50'
                         }`}
                       >
                         {cashierTarget.player.status}
@@ -1571,7 +1571,7 @@ export const AdminPanelPage: React.FC = () => {
                   {opFieldError && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 space-y-2"
+                      className="rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs text-rose-200 space-y-2"
                     >
                       <p className="font-bold">{opFieldError}</p>
                       {networkRecoveryKey && (
@@ -1615,7 +1615,7 @@ export const AdminPanelPage: React.FC = () => {
                           onClick={() => setCorrectionDirection('QUITAR')}
                           className={`min-h-[44px] rounded-xl border text-xs font-extrabold ${
                             correctionDirection === 'QUITAR'
-                              ? 'border-rose-400 bg-rose-50 text-rose-900'
+                              ? 'border-rose-400 bg-rose-500/15 text-rose-200'
                               : 'border-ivory-border bg-ivory text-petrol-muted'
                           }`}
                         >
@@ -1941,7 +1941,7 @@ export const AdminPanelPage: React.FC = () => {
             <section
               aria-label="Panel de operación y conciliación de la mesa y la caja"
               data-testid="admin-operations-reconciliation-panel"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -2005,10 +2005,10 @@ export const AdminPanelPage: React.FC = () => {
                   {/* Control Explícito de Operaciones Reales en Producción (Killswitch · Fase 6) */}
                   <div
                     data-testid="admin-real-operations-card"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/15 p-3.5 text-amber-200"
                   >
                     <div className="space-y-0.5 min-w-[240px] flex-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-900">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
                         Control de Operación Real (Producción)
                       </span>
                       <h3 className="text-xs font-extrabold text-petrol">
@@ -2017,7 +2017,7 @@ export const AdminPanelPage: React.FC = () => {
                           ? 'ACTIVADA (Apuestas y recargas en curso)'
                           : 'DESACTIVADA · Modo Seguro para Revisión de Edy'}
                       </h3>
-                      <p className="text-[11px] font-medium text-amber-900/85">
+                      <p className="text-[11px] font-medium text-amber-300/85">
                         {roundSummary?.realOperations?.realOperationsEnabled
                           ? 'Las apuestas y recargas reales están habilitadas para los jugadores.'
                           : 'La operación real permanece en pausa hasta que Edy confirme mercado autorizado, canal de transferencias y fondo de premios.'}
@@ -2066,7 +2066,7 @@ export const AdminPanelPage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <div className="rounded-xl border border-ivory-border bg-white p-3">
+                      <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-3">
                         <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
                           Último cierre automático correcto
                         </span>
@@ -2087,8 +2087,8 @@ export const AdminPanelPage: React.FC = () => {
                       <div
                         className={`rounded-xl border p-3 ${
                           opsSummary.autoCloseMonitor.overduePendingCount > 0
-                            ? 'border-amber-300 bg-amber-50 text-amber-950'
-                            : 'border-mint-border bg-white text-petrol'
+                            ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
+                            : 'border-mint-border bg-[#0A162D]/95 text-petrol'
                         }`}
                       >
                         <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
@@ -2106,8 +2106,8 @@ export const AdminPanelPage: React.FC = () => {
                       <div
                         className={`rounded-xl border p-3 ${
                           opsSummary.autoCloseMonitor.incidentCount > 0
-                            ? 'border-rose-300 bg-rose-50 text-rose-950'
-                            : 'border-mint-border bg-white text-petrol'
+                            ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                            : 'border-mint-border bg-[#0A162D]/95 text-petrol'
                         }`}
                       >
                         <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
@@ -2132,7 +2132,7 @@ export const AdminPanelPage: React.FC = () => {
                           (r) => (
                             <div
                               key={`overdue-${r.publicCode}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-2 text-xs text-amber-200"
                             >
                               <div>
                                 <strong className="tabular-nums">
@@ -2162,7 +2162,7 @@ export const AdminPanelPage: React.FC = () => {
                         {opsSummary.autoCloseMonitor.incidentRounds.map((r) => (
                           <div
                             key={`inc-${r.publicCode}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-950"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
                           >
                             <div>
                               <strong className="tabular-nums">
@@ -2212,7 +2212,7 @@ export const AdminPanelPage: React.FC = () => {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Importe apostado
                           </span>
@@ -2228,7 +2228,7 @@ export const AdminPanelPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Premios acreditados
                           </span>
@@ -2244,7 +2244,7 @@ export const AdminPanelPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Premios pendientes
                           </span>
@@ -2256,7 +2256,7 @@ export const AdminPanelPage: React.FC = () => {
                           </strong>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Diferencia contable
                           </span>
@@ -2265,7 +2265,7 @@ export const AdminPanelPage: React.FC = () => {
                             className={`text-sm font-extrabold ${
                               opsSummary.gameResult.totalDiscrepancy === 0
                                 ? 'text-forest'
-                                : 'text-rose-700'
+                                : 'text-rose-400'
                             }`}
                           >
                             {opsSummary.gameResult.totalDiscrepancy} monedas
@@ -2273,7 +2273,7 @@ export const AdminPanelPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between rounded-xl border border-forest/30 bg-white px-3.5 py-2.5 text-xs tabular-nums">
+                      <div className="flex items-center justify-between rounded-xl border border-forest/30 bg-[#0A162D]/95 px-3.5 py-2.5 text-xs tabular-nums">
                         <span className="font-extrabold text-petrol">
                           Resultado del juego antes de gastos (Apuestas − Premios):
                         </span>
@@ -2282,7 +2282,7 @@ export const AdminPanelPage: React.FC = () => {
                           className={`text-sm font-black ${
                             opsSummary.gameResult.netGameResult >= 0
                               ? 'text-forest'
-                              : 'text-amber-800'
+                              : 'text-amber-300'
                           }`}
                         >
                           {opsSummary.gameResult.netGameResult >= 0 ? '+' : ''}
@@ -2312,7 +2312,7 @@ export const AdminPanelPage: React.FC = () => {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Recargas acreditadas
                           </span>
@@ -2329,13 +2329,13 @@ export const AdminPanelPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Retiros pendientes de pago
                           </span>
                           <strong
                             data-testid="ops-cashier-withdrawals-pending"
-                            className="text-sm font-extrabold text-amber-800"
+                            className="text-sm font-extrabold text-amber-300"
                           >
                             {
                               opsSummary.cashierSummary
@@ -2352,7 +2352,7 @@ export const AdminPanelPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Retiros pagados / cancelados
                           </span>
@@ -2372,7 +2372,7 @@ export const AdminPanelPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-ivory-border bg-white p-2.5">
+                        <div className="rounded-xl border border-ivory-border bg-[#0A162D]/95 p-2.5">
                           <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                             Correcciones (+ / −)
                           </span>
@@ -2383,7 +2383,7 @@ export const AdminPanelPage: React.FC = () => {
                                 .totalAmount
                             }{' '}
                             /{' '}
-                            <span className="text-rose-700">
+                            <span className="text-rose-400">
                               −
                               {
                                 opsSummary.cashierSummary.correctionsSubtract
@@ -2397,7 +2397,7 @@ export const AdminPanelPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ivory-border bg-white px-3.5 py-2 text-[11px] font-bold text-petrol tabular-nums">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ivory-border bg-[#0A162D]/95 px-3.5 py-2 text-[11px] font-bold text-petrol tabular-nums">
                         <span>
                           Saldos actuales de jugadores (
                           {
@@ -2452,7 +2452,7 @@ export const AdminPanelPage: React.FC = () => {
                             data-testid={`ops-round-card-${r.publicCode}`}
                             className={`rounded-2xl border p-3.5 space-y-2.5 ${
                               r.hasDiscrepancy
-                                ? 'border-amber-400 bg-amber-50/40'
+                                ? 'border-amber-400/60 bg-amber-400/10'
                                 : 'border-ivory-border bg-ivory'
                             }`}
                           >
@@ -2479,7 +2479,7 @@ export const AdminPanelPage: React.FC = () => {
                                   r.status === 'LIQUIDADA' && !r.hasDiscrepancy
                                     ? 'border-mint-border bg-mint text-forest'
                                     : r.status === 'INCIDENCIA'
-                                      ? 'border-rose-300 bg-rose-100 text-rose-900'
+                                      ? 'border-rose-400/50 bg-rose-500/20 text-rose-200'
                                       : 'border-gold-edge/40 bg-gold-light text-petrol'
                                 }`}
                               >
@@ -2488,7 +2488,7 @@ export const AdminPanelPage: React.FC = () => {
                             </div>
 
                             {/* 6 métricas clave de conciliación por ronda (cómodas a 360 px) */}
-                            <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2.5 text-xs tabular-nums sm:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#0A162D]/95 p-2.5 text-xs tabular-nums sm:grid-cols-3">
                               <div>
                                 <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                                   Apostado / Tickets
@@ -2536,7 +2536,7 @@ export const AdminPanelPage: React.FC = () => {
                                     r.discrepancyAmount === 0 &&
                                     !r.hasDiscrepancy
                                       ? 'text-forest'
-                                      : 'text-rose-700'
+                                      : 'text-rose-400'
                                   }`}
                                 >
                                   {r.discrepancyAmount} monedas
@@ -2557,7 +2557,7 @@ export const AdminPanelPage: React.FC = () => {
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                               <span className="text-[11px] font-bold text-petrol-muted">
                                 {r.discrepantTicketsCount > 0 ? (
-                                  <span className="text-rose-700 font-extrabold">
+                                  <span className="text-rose-400 font-extrabold">
                                     {r.discrepantTicketsCount} ticket(s)
                                     explican diferencias o están pendientes
                                   </span>
@@ -2656,7 +2656,7 @@ export const AdminPanelPage: React.FC = () => {
                         className={`font-extrabold ${
                           reconciliationDetail.round.discrepancyAmount === 0
                             ? 'text-forest'
-                            : 'text-rose-700'
+                            : 'text-rose-400'
                         }`}
                       >
                         {reconciliationDetail.round.discrepancyAmount} mon. (
@@ -2710,10 +2710,10 @@ export const AdminPanelPage: React.FC = () => {
                         data-testid={`reconcile-ticket-${tk.ticketCode}`}
                         className={`rounded-xl border p-2.5 space-y-1 tabular-nums ${
                           tk.explainsDifference
-                            ? 'border-rose-300 bg-rose-50 text-rose-950'
+                            ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
                             : tk.isWinningNumber
                               ? 'border-mint-border bg-mint-soft text-petrol'
-                              : 'border-ivory-border bg-white text-petrol'
+                              : 'border-ivory-border bg-[#0A162D]/95 text-petrol'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -2740,7 +2740,7 @@ export const AdminPanelPage: React.FC = () => {
                         {tk.explainsDifference && tk.differenceReason && (
                           <p
                             data-testid={`reconcile-ticket-reason-${tk.ticketCode}`}
-                            className="rounded-lg bg-white/80 px-2 py-1 text-[11px] font-extrabold text-rose-800"
+                            className="rounded-lg bg-[#0A162D]/80 px-2 py-1 text-[11px] font-extrabold text-rose-300"
                           >
                             Motivo: {tk.differenceReason}
                           </p>
@@ -2768,7 +2768,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'RONDA' && isAdmin && (
             <section
               aria-label="Exposición de la ronda en curso (solo lectura)"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -2899,7 +2899,7 @@ export const AdminPanelPage: React.FC = () => {
                       </div>
                       <span
                         data-testid="admin-current-exposure-limit-badge"
-                        className="rounded-full border border-forest/30 bg-white px-2.5 py-0.5 text-xs font-extrabold text-forest tabular-nums"
+                        className="rounded-full border border-forest/30 bg-[#0A162D]/95 px-2.5 py-0.5 text-xs font-extrabold text-forest tabular-nums"
                       >
                         Límite actual:{' '}
                         {roundSummary.maxExposurePerNumber &&
@@ -2924,7 +2924,7 @@ export const AdminPanelPage: React.FC = () => {
                         placeholder="Ej: 50000 (0 para ilimitado)"
                         value={exposureLimitInput}
                         onChange={(e) => setExposureLimitInput(e.target.value)}
-                        className="h-8 flex-1 min-w-[180px] rounded-lg border border-ivory-border bg-white px-2.5 text-xs font-bold text-petrol focus:border-forest focus:outline-none"
+                        className="h-8 flex-1 min-w-[180px] rounded-lg border border-ivory-border bg-[#0A162D]/95 px-2.5 text-xs font-bold text-petrol focus:border-forest focus:outline-none"
                       />
                       <Button
                         type="submit"
@@ -3049,10 +3049,10 @@ export const AdminPanelPage: React.FC = () => {
                     <div
                       role="alert"
                       data-testid="admin-round-incidents"
-                      className="rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-950 space-y-2"
+                      className="rounded-xl border border-rose-400/50 bg-rose-500/15 p-3.5 text-xs text-rose-200 space-y-2"
                     >
                       <div className="flex items-center gap-2 font-extrabold">
-                        <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
+                        <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                         <span>
                           Incidencias registradas en verificación o liquidación
                         </span>
@@ -3066,7 +3066,7 @@ export const AdminPanelPage: React.FC = () => {
                       {roundSummary.incidents.map((inc) => (
                         <div
                           key={inc.publicCode}
-                          className="rounded-lg border border-rose-200 bg-white/80 px-2.5 py-1.5 text-[11px]"
+                          className="rounded-lg border border-rose-400/40 bg-[#0A162D]/80 px-2.5 py-1.5 text-[11px]"
                         >
                           <strong className="tabular-nums">
                             {inc.publicCode}
@@ -3130,7 +3130,7 @@ export const AdminPanelPage: React.FC = () => {
                                 className={`rounded-full px-2 py-0.5 text-[10px] ${
                                   hasBets
                                     ? 'bg-mint text-forest'
-                                    : 'bg-white text-petrol-soft'
+                                    : 'bg-[#0A162D]/95 text-petrol-soft'
                                 }`}
                               >
                                 {item.ticketCount} tk
@@ -3155,7 +3155,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'RETIROS' && isAdmin && (
             <section
               aria-label="Gestión de retiros"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -3309,7 +3309,7 @@ export const AdminPanelPage: React.FC = () => {
                           </p>
                         )}
                         {w.cancelReason && (
-                          <p className="text-xs font-bold text-amber-800">
+                          <p className="text-xs font-bold text-amber-300">
                             Cancelado: {w.cancelReason}
                           </p>
                         )}
@@ -3364,7 +3364,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'HISTORIAL' && (
             <section
               aria-label="Historial de operaciones de caja"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -3458,7 +3458,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'TRANSFERENCIAS' && (
             <section
               aria-label="Auditoría de transferencias entre jugadores"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -3499,7 +3499,7 @@ export const AdminPanelPage: React.FC = () => {
                 </div>
 
                 <div className="rounded-xl border border-gold-edge/60 bg-gold-light/50 p-3.5">
-                  <span className="block text-[11px] font-black uppercase tracking-wider text-amber-900">
+                  <span className="block text-[11px] font-black uppercase tracking-wider text-amber-300">
                     Total Acumulado
                   </span>
                   <span className="mt-1 block text-2xl font-black text-petrol tabular-nums">
@@ -3686,7 +3686,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'DIRECTORIO' && isAdmin && (
             <section
               aria-label="Directorio completo de jugadores"
-              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+              className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -3765,7 +3765,7 @@ export const AdminPanelPage: React.FC = () => {
                             className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                               p.status === 'ACTIVO'
                                 ? 'bg-mint text-forest border border-mint-border'
-                                : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                : 'bg-rose-500/15 text-rose-300 border border-rose-400/40'
                             }`}
                           >
                             {p.status}
@@ -3847,7 +3847,7 @@ export const AdminPanelPage: React.FC = () => {
             <div className="space-y-4">
               <section
                 aria-label="Crear cuenta de personal"
-                className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-3.5"
+                className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-3.5"
               >
                 <div>
                   <h1 className="text-base font-extrabold text-petrol">
@@ -4002,7 +4002,7 @@ export const AdminPanelPage: React.FC = () => {
 
               <section
                 aria-label="Personal registrado y cupos diarios"
-                className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-3"
+                className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-extrabold text-petrol">
@@ -4048,8 +4048,8 @@ export const AdminPanelPage: React.FC = () => {
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                                   s.status === 'ACTIVO'
-                                    ? 'bg-emerald-50 text-emerald-800'
-                                    : 'bg-rose-50 text-rose-800'
+                                    ? 'bg-emerald-500/15 text-emerald-300'
+                                    : 'bg-rose-500/15 text-rose-300'
                                 }`}
                               >
                                 {s.status}

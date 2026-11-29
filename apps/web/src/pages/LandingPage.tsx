@@ -68,7 +68,7 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-dvh bg-ivory text-petrol flex flex-col">
       {/* Encabezado compacto con el logo oficial adjunto */}
-      <header className="border-b border-ivory-border bg-white/90 backdrop-blur">
+      <header className="border-b border-amber-400/20 bg-[#050C1B]/90 backdrop-blur-lg">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5">
           <Link
             to="/"
@@ -183,7 +183,7 @@ export const LandingPage: React.FC = () => {
 
           {/* En escritorio, texto y rueda van lado a lado aprovechando el ancho */}
           <div className="hidden lg:col-span-6 lg:flex lg:justify-center">
-            <div className="w-full max-w-[420px] rounded-3xl border border-ivory-border bg-white p-6 shadow-card">
+            <div className="w-full max-w-[420px] casino-card-gold p-6">
               <RouletteIllustration />
             </div>
           </div>
@@ -216,7 +216,7 @@ export const LandingPage: React.FC = () => {
             {steps.map((step) => (
               <article
                 key={step.stepNumber}
-                className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card"
+                className="casino-card p-4"
               >
                 <div className="mb-2.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-mint-border bg-mint font-extrabold text-sm text-forest tabular-nums">
                   {step.stepNumber}
@@ -237,7 +237,7 @@ export const LandingPage: React.FC = () => {
           aria-labelledby="contacto-whatsapp-heading"
           className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2"
         >
-          <div className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card flex flex-col justify-between gap-3">
+          <div className="casino-card p-4 flex flex-col justify-between gap-3">
             <div>
               <h2
                 id="contacto-whatsapp-heading"
@@ -269,7 +269,7 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card flex items-start gap-3">
+          <div className="casino-card p-4 flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-edge/30 bg-gold-light text-petrol">
               <Smartphone className="h-5 w-5" aria-hidden="true" />
             </div>
@@ -287,7 +287,7 @@ export const LandingPage: React.FC = () => {
         </section>
       </main>
 
-      <footer className="border-t border-ivory-border bg-white py-4 text-xs font-medium text-petrol-muted">
+      <footer className="border-t border-amber-400/20 bg-[#050C1B]/95 py-4 text-xs font-medium text-slate-400">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 sm:flex-row">
           <div className="flex items-center gap-2">
             <BrandLogo variant="symbol" size="sm" />

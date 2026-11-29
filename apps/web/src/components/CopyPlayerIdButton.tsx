@@ -48,16 +48,16 @@ export const CopyPlayerIdButton: React.FC<CopyPlayerIdButtonProps> = ({
       size={size}
       onClick={handleCopy}
       aria-label={`Copiar ID de jugador ${publicId}`}
-      className="border-mint-border bg-mint-soft text-forest hover:bg-mint"
+      className="border-amber-400/55 bg-[#0A162D]/90 text-white shadow-[0_0_14px_rgba(251,191,36,0.18)] hover:border-amber-400 hover:bg-amber-400/10"
     >
       {copied ? (
         <>
-          <Check className="h-4 w-4 text-forest" aria-hidden="true" />
+          <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           <span>Copiado</span>
         </>
       ) : (
         <>
-          <Copy className="h-4 w-4 text-forest" aria-hidden="true" />
+          <Copy className="h-4 w-4 text-amber-400" aria-hidden="true" />
           <span>{label}</span>
         </>
       )}

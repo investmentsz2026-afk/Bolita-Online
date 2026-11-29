@@ -12,20 +12,26 @@ import {
   ArrowUpRight,
   Ban,
   Bell,
+  Calendar,
   CheckCircle2,
   CircleDot,
   Clock,
   Coins,
   ExternalLink,
+  Gamepad2,
+  Headphones,
   History,
   Home,
+  Lock,
   LogOut,
   MessageCircle,
   RefreshCw,
   Send,
   Shield,
   Sliders,
+  Sparkles,
   Ticket,
+  Trophy,
   User as UserIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -277,7 +283,7 @@ export const PlayerLayout: React.FC = () => {
           seenRounds.push(betResultModalData.roundPublicId);
           localStorage.setItem(storageKey, JSON.stringify(seenRounds));
         }
-      } catch {}
+      } catch { }
       setBetResultModalData(null);
     }
   };
@@ -330,20 +336,20 @@ export const PlayerLayout: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-dvh bg-ivory text-petrol flex flex-col pb-24 md:pb-8">
-      {/* Encabezado compacto con símbolo "b" */}
-      <header className="sticky top-0 z-30 border-b border-ivory-border bg-white/95 backdrop-blur">
+    <div className="min-h-dvh text-slate-100 flex flex-col pb-24 md:pb-8">
+      {/* Encabezado de lujo oscuro con logo, píldora de monedas dorada, campana y actualizar */}
+      <header className="sticky top-0 z-30 border-b border-amber-400/20 bg-[#050C1B]/90 backdrop-blur-lg shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 py-2.5">
           <Link
             to="/panel"
-            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <BrandLogo variant="symbol" size="md" />
             <div className="min-w-0">
-              <span className="block truncate text-sm font-extrabold leading-tight text-petrol">
-                Bolita Online
+              <span className="block truncate text-sm font-black leading-tight text-white">
+                Bolita <span className="text-amber-400">Online</span>
               </span>
-              <span className="block truncate text-xs font-extrabold text-forest tabular-nums">
+              <span className="block truncate text-[11px] font-extrabold text-emerald-400 tabular-nums">
                 {user.publicId}
               </span>
             </div>
@@ -362,10 +368,10 @@ export const PlayerLayout: React.FC = () => {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
+                    `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                       isActive
-                        ? 'bg-mint text-forest border border-mint-border'
-                        : 'text-petrol-muted hover:bg-ivory-warm hover:text-petrol'
+                        ? 'bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 border border-amber-400/50 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`
                   }
                 >
@@ -377,7 +383,7 @@ export const PlayerLayout: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Monedas del usuario visibles permanentemente en el encabezado con animación de llegada */}
+            {/* Píldora dorada de monedas */}
             <button
               id="header-coins-badge"
               type="button"
@@ -386,68 +392,68 @@ export const PlayerLayout: React.FC = () => {
                 setModalOpen(true);
               }}
               title="Tu saldo disponible · Toca para recargar o retirar monedas"
-              className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-black text-petrol transition-all cursor-pointer shadow-xs active:scale-95 ${
+              className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black transition-all cursor-pointer active:scale-95 ${
                 isCoinsBouncing
-                  ? 'scale-125 border-gold bg-gold ring-4 ring-gold/60 text-petrol-deep animate-bounce'
-                  : 'border-gold-edge/50 bg-gold-light/40 hover:bg-gold-light hover:border-gold'
+                  ? 'scale-125 border-amber-300 bg-amber-400 ring-4 ring-amber-400/50 text-[#050C1B] animate-bounce'
+                  : 'border-amber-400/60 bg-gradient-to-r from-[#0E1E3A] to-[#0A162D] text-white shadow-[0_0_16px_rgba(251,191,36,0.22)] hover:border-amber-300'
               }`}
             >
               <Coins
                 className={`h-4 w-4 shrink-0 transition-transform ${
-                  isCoinsBouncing ? 'text-petrol-deep scale-125' : 'text-gold-dark'
+                  isCoinsBouncing ? 'text-[#050C1B] scale-125' : 'text-amber-400'
                 }`}
                 aria-hidden="true"
               />
-              <span className="tabular-nums font-black text-forest text-sm">
+              <span className="tabular-nums font-black text-white text-sm">
                 {user.balance}
               </span>
-              <span className="hidden sm:inline text-[11px] font-bold text-petrol-muted">
+              <span className="hidden sm:inline text-[11px] font-bold text-slate-300">
                 monedas
               </span>
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-forest text-[11px] text-white font-black leading-none ml-0.5">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[11px] text-[#031A14] font-black leading-none ml-0.5 shadow-[0_0_8px_rgba(16,185,129,0.6)]">
                 +
               </span>
             </button>
 
-            {/* Botón moderno de campana de notificaciones para celular y escritorio */}
+            {/* Botón moderno de campana de notificaciones */}
             <button
               id="header-notifications-btn"
               type="button"
               onClick={() => setNotificationsModalOpen(true)}
               title={`Notificaciones · ${unreadNotificationsCount} sin leer`}
-              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ivory-border bg-white text-petrol-muted hover:border-mint-border hover:bg-mint/40 hover:text-forest transition-all cursor-pointer shadow-xs active:scale-95"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-500/35 bg-[#0A162D] text-slate-200 hover:border-amber-400/60 hover:text-amber-300 transition-all cursor-pointer shadow-xs active:scale-95"
               aria-label={`Notificaciones (${unreadNotificationsCount} no leídas)`}
             >
-              <Bell className="h-4.5 w-4.5 text-petrol" aria-hidden="true" />
+              <Bell className="h-4.5 w-4.5" aria-hidden="true" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow-xs animate-pulse">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow-[0_0_10px_rgba(244,63,94,0.7)] animate-pulse">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
             </button>
 
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              size="sm"
               onClick={() => {
                 refreshSession();
                 loadNotifications();
               }}
               disabled={isRefreshing}
               aria-label="Actualizar saldo y movimientos"
+              title="Actualizar"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-500/35 bg-[#0A162D] px-2.5 text-xs font-extrabold text-slate-200 hover:border-amber-400/60 hover:text-amber-300 transition-all active:scale-95 disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-4 w-4 text-forest ${isRefreshing ? 'animate-spin' : ''}`}
+                className={`h-4 w-4 text-amber-400 ${isRefreshing ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span className="hidden sm:inline">Actualizar</span>
-            </Button>
+            </button>
 
             {(user.role === 'ADMINISTRADOR' || user.role === 'MODERADOR') && (
-              <Button asChild variant="secondary" size="sm">
+              <Button asChild variant="gold" size="sm" className="min-h-[36px] px-2.5 py-1">
                 <Link to="/admin">
-                  <Shield className="h-4 w-4 text-forest" />
+                  <Shield className="h-3.5 w-3.5" />
                   <span>Caja</span>
                 </Link>
               </Button>
@@ -457,7 +463,7 @@ export const PlayerLayout: React.FC = () => {
       </header>
 
       {/* Contenido de cada pestaña */}
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-4">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-3 sm:px-4 py-4">
         <Outlet
           context={{
             openCoinsModal,
@@ -467,12 +473,12 @@ export const PlayerLayout: React.FC = () => {
         />
       </main>
 
-      {/* Navegación inferior fija en móvil para Inicio, Mesa, Movimientos y Perfil respetando safe-area */}
+      {/* Navegación inferior fija en móvil con estética oscura luminosa */}
       <nav
         aria-label="Navegación inferior del jugador"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-ivory-border bg-white/95 pb-safe backdrop-blur md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-amber-400/25 bg-[#050C1B]/95 pb-safe backdrop-blur-lg shadow-[0_-8px_30px_rgba(0,0,0,0.75)] md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 px-1.5 pt-1.5">
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 pt-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -481,15 +487,22 @@ export const PlayerLayout: React.FC = () => {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-h-[50px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
+                  `flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                     isActive
-                      ? 'bg-mint text-forest'
-                      : 'text-petrol-muted hover:text-petrol'
+                      ? 'border border-amber-400/60 bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+                      : 'text-slate-400 hover:text-white'
                   }`
                 }
               >
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      className={`h-5 w-5 shrink-0 ${isActive ? 'text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </>
+                )}
               </NavLink>
             );
           })}
@@ -586,6 +599,7 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
   amountColor: string;
   badgeClass: string;
   iconBgClass: string;
+  cardBorderClass: string;
   IconComp: React.FC<{ className?: string }>;
 } {
   if (m.type === 'TRANSFERENCIA_ENVIADA') {
@@ -593,9 +607,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Envío de monedas',
       statusLabel: 'Enviado',
       signPrefix: '-',
-      amountColor: 'text-amber-800',
-      badgeClass: 'border-gold-edge/40 bg-gold-light text-petrol',
-      iconBgClass: 'bg-gold-light text-petrol border-gold-edge/40',
+      amountColor: 'text-amber-300',
+      badgeClass: 'border-amber-400/50 bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B]',
+      iconBgClass: 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#050C1B] border-amber-200/80 shadow-[0_0_12px_rgba(251,191,36,0.35)]',
+      cardBorderClass: 'border-amber-400/45 shadow-[0_0_18px_rgba(251,191,36,0.12)]',
       IconComp: Send,
     };
   }
@@ -604,9 +619,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Monedas recibidas',
       statusLabel: 'Acreditado',
       signPrefix: '+',
-      amountColor: 'text-forest',
-      badgeClass: 'border-mint-border bg-mint text-forest',
-      iconBgClass: 'bg-mint text-forest border-mint-border',
+      amountColor: 'text-emerald-400',
+      badgeClass: 'border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#031A14]',
+      iconBgClass: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#031A14] border-emerald-200/80 shadow-[0_0_12px_rgba(16,185,129,0.38)]',
+      cardBorderClass: 'border-emerald-400/50 shadow-[0_0_18px_rgba(16,185,129,0.14)]',
       IconComp: Coins,
     };
   }
@@ -615,9 +631,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Recarga acreditada',
       statusLabel: 'Confirmada',
       signPrefix: '+',
-      amountColor: 'text-forest',
-      badgeClass: 'border-mint-border bg-mint text-forest',
-      iconBgClass: 'bg-mint text-forest border-mint-border',
+      amountColor: 'text-emerald-400',
+      badgeClass: 'border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#031A14]',
+      iconBgClass: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#031A14] border-emerald-200/80 shadow-[0_0_12px_rgba(16,185,129,0.38)]',
+      cardBorderClass: 'border-emerald-400/50 shadow-[0_0_18px_rgba(16,185,129,0.14)]',
       IconComp: ArrowDownLeft,
     };
   }
@@ -632,9 +649,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
           ? 'Liberada'
           : 'En reserva',
       signPrefix: '-',
-      amountColor: 'text-amber-800',
-      badgeClass: 'border-gold-edge/40 bg-gold-light text-petrol',
-      iconBgClass: 'bg-gold-light text-petrol border-gold-edge/40',
+      amountColor: 'text-amber-300',
+      badgeClass: 'border-amber-400/50 bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B]',
+      iconBgClass: 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#050C1B] border-amber-200/80 shadow-[0_0_12px_rgba(251,191,36,0.35)]',
+      cardBorderClass: 'border-amber-400/45 shadow-[0_0_18px_rgba(251,191,36,0.12)]',
       IconComp: Clock,
     };
   }
@@ -643,9 +661,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Retiro pagado',
       statusLabel: 'Pagado',
       signPrefix: '',
-      amountColor: 'text-petrol',
-      badgeClass: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-      iconBgClass: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+      amountColor: 'text-emerald-300',
+      badgeClass: 'border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#031A14]',
+      iconBgClass: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#031A14] border-emerald-200/80 shadow-[0_0_12px_rgba(16,185,129,0.38)]',
+      cardBorderClass: 'border-emerald-400/50 shadow-[0_0_18px_rgba(16,185,129,0.14)]',
       IconComp: CheckCircle2,
     };
   }
@@ -654,9 +673,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Retiro cancelado (devuelto)',
       statusLabel: 'Devuelto al disponible',
       signPrefix: '+',
-      amountColor: 'text-forest',
-      badgeClass: 'border-ivory-border bg-ivory-warm text-petrol-muted',
-      iconBgClass: 'bg-ivory-warm text-petrol-muted border-ivory-border',
+      amountColor: 'text-emerald-400',
+      badgeClass: 'border-slate-400/40 bg-slate-700/80 text-slate-100',
+      iconBgClass: 'bg-slate-800 text-slate-200 border-slate-500/50',
+      cardBorderClass: 'border-slate-500/35',
       IconComp: Ban,
     };
   }
@@ -665,9 +685,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Ajuste a favor',
       statusLabel: 'Confirmado',
       signPrefix: '+',
-      amountColor: 'text-forest',
-      badgeClass: 'border-mint-border bg-mint text-forest',
-      iconBgClass: 'bg-mint text-forest border-mint-border',
+      amountColor: 'text-emerald-400',
+      badgeClass: 'border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#031A14]',
+      iconBgClass: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#031A14] border-emerald-200/80',
+      cardBorderClass: 'border-emerald-400/50',
       IconComp: Sliders,
     };
   }
@@ -676,9 +697,10 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Jugada en mesa',
       statusLabel: 'Confirmada',
       signPrefix: '-',
-      amountColor: 'text-petrol',
-      badgeClass: 'border-gold-edge/40 bg-gold-light text-petrol',
-      iconBgClass: 'bg-gold-light text-petrol border-gold-edge/40',
+      amountColor: 'text-amber-300',
+      badgeClass: 'border-amber-300/60 bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B]',
+      iconBgClass: 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#050C1B] border-amber-200/80 shadow-[0_0_14px_rgba(251,191,36,0.4)]',
+      cardBorderClass: 'border-amber-400/50 shadow-[0_0_20px_rgba(251,191,36,0.14)]',
       IconComp: Ticket,
     };
   }
@@ -687,49 +709,61 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       typeLabel: 'Premio de ronda acreditado',
       statusLabel: 'Acreditado',
       signPrefix: '+',
-      amountColor: 'text-forest',
-      badgeClass: 'border-mint-border bg-mint text-forest',
-      iconBgClass: 'bg-mint text-forest border-mint-border',
-      IconComp: CheckCircle2,
+      amountColor: 'text-emerald-400',
+      badgeClass: 'border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-600 text-[#031A14]',
+      iconBgClass: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white border-emerald-200/80 shadow-[0_0_16px_rgba(16,185,129,0.45)]',
+      cardBorderClass: 'border-emerald-400/60 shadow-[0_0_22px_rgba(16,185,129,0.2)]',
+      IconComp: Trophy,
     };
   }
   return {
     typeLabel: 'Ajuste de descuento',
     statusLabel: 'Confirmado',
     signPrefix: '-',
-    amountColor: 'text-rose-800',
-    badgeClass: 'border-rose-200 bg-rose-50 text-rose-900',
-    iconBgClass: 'bg-rose-50 text-rose-800 border-rose-200',
+    amountColor: 'text-rose-400',
+    badgeClass: 'border-rose-400/50 bg-rose-500/20 text-rose-200',
+    iconBgClass: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
+    cardBorderClass: 'border-rose-400/40',
     IconComp: Sliders,
   };
 }
 
 export const PlayerHomeTab: React.FC = () => {
   const { user, movements, tableStatusLabel, activeRound } = useAuth();
-  const { openCoinsModal, openSendCoinsModal } = useOutletContext<OutletContextType>();
+  const { openCoinsModal, openSendCoinsModal, openNotificationsModal } =
+    useOutletContext<OutletContextType>();
 
   if (!user) return null;
 
   const recentMovements = movements.slice(0, 4);
+  const supportUrl = buildWhatsAppUrl(
+    buildGeneralSupportWhatsAppMessage(user.publicId),
+  );
 
   return (
     <div className="space-y-4">
-      {/* Primer bloque: "¿Cuánto tengo y qué puedo hacer?" — Tarjeta de saldo con profundidad */}
+      {/* 1. Tarjeta principal de saldo estilo Casino Nocturno con borde esmeralda/dorado */}
       <section
         aria-label="Tu saldo y acciones principales"
-        className="rounded-3xl border-2 border-mint-border bg-gradient-to-b from-mint to-white p-5 shadow-balance space-y-4"
+        className="relative overflow-hidden rounded-3xl border border-emerald-400/50 bg-gradient-to-br from-[#0B2336]/95 via-[#09162B]/95 to-[#071124]/95 p-5 shadow-[0_12px_32px_rgba(16,185,129,0.18)] space-y-4"
       >
+        {/* Brillo sutil de esquina CSS puro */}
+        <div
+          className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-400/10 blur-2xl"
+          aria-hidden="true"
+        />
+
         {/* Cabecera compacta con nombre e ID copiable */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-mint-border/70 pb-3">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div>
-            <span className="block text-[11px] font-bold uppercase tracking-wider text-petrol-muted">
-              Hola, {user.displayName}
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              Hola, <strong className="text-white">{user.displayName}</strong>
             </span>
             <div className="mt-0.5 flex items-center gap-2">
-              <span className="text-xs font-bold text-petrol-muted">ID:</span>
+              <span className="text-xs font-bold text-slate-400">ID:</span>
               <span
                 data-testid="player-public-id"
-                className="font-extrabold text-sm text-forest tabular-nums"
+                className="font-black text-sm text-amber-400 tabular-nums tracking-wide"
               >
                 {user.publicId}
               </span>
@@ -738,51 +772,52 @@ export const PlayerHomeTab: React.FC = () => {
           <CopyPlayerIdButton publicId={user.publicId} size="sm" label="Copiar ID" />
         </div>
 
-        {/* Saldo disponible en grande y reserva para retiro debajo con su etiqueta */}
-        <div className="space-y-2">
+        {/* Saldo disponible y reservado para retiro */}
+        <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
           <div>
-            <span className="block text-xs font-extrabold uppercase tracking-wider text-petrol-muted">
-              Saldo disponible
+            <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-300">
+              Tu saldo disponible
             </span>
-            <div className="mt-0.5 flex items-baseline gap-2">
+            <div className="mt-1 flex items-center gap-2.5">
               <span
                 data-testid="player-balance"
-                className="tabular-nums text-4xl font-extrabold tracking-tight text-petrol sm:text-5xl"
+                className="tabular-nums text-4xl font-black tracking-tight text-white sm:text-5xl drop-shadow-[0_2px_10px_rgba(255,255,255,0.15)]"
               >
                 {user.balance}
               </span>
-              <span className="text-base font-extrabold text-petrol-muted">
+              <span className="inline-flex items-center gap-1 text-sm font-extrabold text-amber-400">
+                <Coins className="h-5 w-5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
                 monedas
               </span>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-xl border border-ivory-border bg-white/90 px-3 py-1.5 text-xs">
-            <Clock className="h-3.5 w-3.5 text-gold-dark" aria-hidden="true" />
-            <span className="font-bold text-petrol-muted">
-              Reservado para retiro:
-            </span>
-            <span
-              data-testid="player-reserved-balance"
-              className="tabular-nums font-extrabold text-petrol"
-            >
-              {user.reservedBalance ?? 0}
-            </span>
-            <span className="font-semibold text-petrol-muted">monedas</span>
+          <div className="sm:justify-self-end">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-[#050C1B]/70 px-3 py-2 text-xs">
+              <Clock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              <span className="font-bold text-slate-300">Reservado:</span>
+              <span
+                data-testid="player-reserved-balance"
+                className="tabular-nums font-black text-white"
+              >
+                {user.reservedBalance ?? 0}
+              </span>
+              <span className="font-semibold text-slate-400">monedas</span>
+            </div>
           </div>
         </div>
 
         {/* Tres acciones principales visibles: Recargar, Enviar y Retirar */}
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className="relative grid grid-cols-3 gap-2 pt-1">
           <Button
             type="button"
             variant="default"
             size="default"
             onClick={() => openCoinsModal('RECARGAR')}
             data-testid="btn-open-recharge"
-            className="px-2"
+            className="px-2 text-xs sm:text-sm"
           >
-            <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowDownLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Recargar</span>
           </Button>
 
@@ -792,94 +827,147 @@ export const PlayerHomeTab: React.FC = () => {
             size="default"
             onClick={openSendCoinsModal}
             data-testid="btn-open-send-coins"
-            className="px-2 border-gold-edge/70 bg-gold-light hover:bg-gold text-petrol font-black"
+            className="px-2 text-xs sm:text-sm border-amber-400/50 text-amber-300 hover:text-amber-200"
           >
-            <Send className="h-4 w-4 text-gold-dark" aria-hidden="true" />
+            <Send className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
             <span>Enviar</span>
           </Button>
 
           <Button
             type="button"
-            variant="secondary"
+            variant="gold"
             size="default"
             onClick={() => openCoinsModal('RETIRAR')}
             data-testid="btn-open-withdraw"
-            className="px-2"
+            className="px-2 text-xs sm:text-sm"
           >
-            <ArrowUpRight className="h-4 w-4 text-forest" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Retirar</span>
           </Button>
         </div>
       </section>
 
-      {/* Segundo bloque: Entrada clara a «Mesa» con el estado de la ronda activa */}
+      {/* 2. Accesos rápidos modernos estilo imagen 3 */}
+      <div className="grid grid-cols-4 gap-2">
+        <Link
+          to="/panel/mesa"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-400/50 bg-gradient-to-b from-amber-400/15 to-[#0A162D] p-3 text-center shadow-[0_0_14px_rgba(251,191,36,0.16)] transition-all hover:border-amber-300 active:scale-95"
+        >
+          <Gamepad2 className="h-5 w-5 text-amber-300 group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-extrabold text-white">Jugar</span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={openNotificationsModal}
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-amber-400/50 active:scale-95"
+        >
+          <Bell className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-extrabold text-slate-200">Avisos</span>
+        </button>
+
+        <Link
+          to="/panel/movimientos"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-amber-400/50 active:scale-95"
+        >
+          <History className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-extrabold text-slate-200">Historial</span>
+        </Link>
+
+        <a
+          href={supportUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-emerald-400/50 active:scale-95"
+        >
+          <Headphones className="h-5 w-5 text-sky-400 group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-extrabold text-slate-200">Soporte</span>
+        </a>
+      </div>
+
+      {/* 3. Tarjeta de Mesa Compartida con esfera 3D brillante CSS puro */}
       <section
         aria-label="Estado actual de la mesa y acceso para apostar"
-        className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card space-y-3"
+        className="relative overflow-hidden rounded-3xl border border-amber-400/50 bg-gradient-to-br from-[#0F2342]/95 via-[#09172E]/95 to-[#061022]/95 p-4 sm:p-5 shadow-[0_0_26px_rgba(251,191,36,0.16)]"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-edge/40 bg-gold-light text-petrol">
-              <CircleDot className="h-5 w-5" aria-hidden="true" />
+        <div className="flex items-center gap-4">
+          {/* Esfera 3D animada CSS puro (0 KB extra) */}
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+            <div
+              className="absolute inset-0 rounded-full bg-amber-400/25 blur-xl animate-pulse-glow"
+              aria-hidden="true"
+            />
+            <div className="sphere-3d-gold animate-float-3d flex h-16 w-16 items-center justify-center rounded-full border border-amber-200/80">
+              <span className="text-xl font-black text-[#1A0D02] tabular-nums drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
+                1-100
+              </span>
             </div>
-            <div className="space-y-0.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                <Sparkles className="h-3 w-3" />
                 Mesa compartida · 1 al 100
               </span>
-              <h2 className="text-sm font-extrabold text-petrol">
-                {tableStatusLabel}
-              </h2>
-              <p className="text-xs font-medium text-petrol-muted leading-relaxed">
-                {activeRound
-                  ? `Pago total ${activeRound.payoutMultiplier} por 1 · Elige tu número y recibe tu ticket verificable.`
-                  : 'Cada hora se revela un ganador para toda la mesa.'}
-              </p>
             </div>
+            <h2 className="text-base font-black text-white leading-tight">
+              {tableStatusLabel}
+            </h2>
+            <p className="text-xs font-semibold text-slate-300 leading-relaxed">
+              {activeRound
+                ? `Pago total ${activeRound.payoutMultiplier} por 1 · Elige tu número y recibe tu ticket verificable.`
+                : 'Cada hora se revela un ganador para toda la mesa.'}
+            </p>
           </div>
         </div>
 
-        <Button
-          asChild
-          variant="default"
-          size="full"
-          data-testid="btn-enter-table-from-home"
-        >
-          <Link to="/panel/mesa">
-            <CircleDot className="h-4 w-4" aria-hidden="true" />
-            <span>Entrar a la Mesa (1 al 100)</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </Button>
+        <div className="mt-4">
+          <Button
+            asChild
+            variant="gold"
+            size="full"
+            data-testid="btn-enter-table-from-home"
+          >
+            <Link to="/panel/mesa">
+              <CircleDot className="h-4 w-4" aria-hidden="true" />
+              <span>Entrar a la Mesa (1 al 100)</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </section>
 
-      {/* Tercer bloque: Últimos movimientos */}
+      {/* 4. Últimos movimientos */}
       <section
         aria-label="Últimos movimientos"
-        className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card space-y-3"
+        className="casino-card p-4 space-y-3"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-petrol">
-            Últimos movimientos
+          <h2 className="flex items-center gap-2 text-sm font-black text-white">
+            <History className="h-4 w-4 text-amber-400" />
+            <span>Últimos movimientos</span>
           </h2>
           <Link
             to="/panel/movimientos"
-            className="text-xs font-extrabold text-forest hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 hover:text-amber-300"
           >
-            Ver todos
+            <span>Ver todos</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {recentMovements.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-4 text-center">
-            <p className="text-xs font-extrabold text-petrol">
+          <div className="rounded-xl border border-dashed border-slate-600/50 bg-[#060E1F] p-4 text-center">
+            <p className="text-xs font-extrabold text-slate-200">
               Todavía no tienes movimientos
             </p>
-            <p className="mt-0.5 text-[11px] font-medium text-petrol-muted">
-              Tus recargas y retiros confirmados aparecerán aquí.
+            <p className="mt-0.5 text-[11px] font-medium text-slate-400">
+              Tus recargas, jugadas y premios aparecerán aquí.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-ivory-border">
+          <div className="divide-y divide-white/10">
             {recentMovements.map((m) => {
               const meta = getMovementVisualMeta(m);
               const Icon = meta.IconComp;
@@ -890,28 +978,28 @@ export const PlayerHomeTab: React.FC = () => {
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${meta.iconBgClass}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${meta.iconBgClass}`}
                     >
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold text-petrol">
+                      <p className="truncate text-xs font-extrabold text-white">
                         {meta.typeLabel}
                       </p>
-                      <p className="truncate text-[11px] font-medium text-petrol-muted">
+                      <p className="truncate text-[11px] font-medium text-slate-400">
                         {formatDateTime(m.createdAt)} · Ref: {m.reference}
                       </p>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
                     <span
-                      className={`block text-sm font-extrabold tabular-nums ${meta.amountColor}`}
+                      className={`block text-sm font-black tabular-nums ${meta.amountColor}`}
                     >
                       {meta.signPrefix}
                       {m.amount}
                     </span>
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${meta.badgeClass}`}
+                      className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-black ${meta.badgeClass}`}
                     >
                       {meta.statusLabel}
                     </span>
@@ -922,6 +1010,27 @@ export const PlayerHomeTab: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* 5. Banner motivacional inferior */}
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/45 bg-gradient-to-r from-[#132645]/95 via-[#0E2038]/95 to-[#0B2A2B]/95 p-3.5 shadow-[0_0_20px_rgba(251,191,36,0.14)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B] shadow-[0_0_14px_rgba(251,191,36,0.45)]">
+            <Trophy className="h-6 w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-black text-amber-300 truncate">¡Buena suerte!</p>
+            <p className="text-[11px] font-semibold text-slate-300 truncate">
+              Tu próxima jugada puede ser la ganadora.
+            </p>
+          </div>
+        </div>
+        <Button asChild variant="gold" size="sm" className="shrink-0 rounded-full px-3.5">
+          <Link to="/panel/mesa">
+            <span>Jugar ahora</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 };
@@ -934,13 +1043,14 @@ export const PlayerMovementsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4">
+      {/* Cabecera de Movimientos estilo imagen 2 */}
+      <section className="casino-card-emerald p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-lg font-extrabold text-petrol">Movimientos</h1>
-            <p className="text-xs font-medium text-petrol-muted">
+            <h1 className="text-lg font-black text-white">Movimientos</h1>
+            <p className="text-xs font-semibold text-slate-300">
               Historial de tu cuenta{' '}
-              <strong className="font-extrabold text-forest tabular-nums">
+              <strong className="font-black text-emerald-400 tabular-nums">
                 {user.publicId}
               </strong>
             </p>
@@ -951,119 +1061,118 @@ export const PlayerMovementsTab: React.FC = () => {
             size="sm"
             onClick={() => refreshSession()}
             disabled={isRefreshing}
+            className="border-emerald-400/40"
           >
             <RefreshCw
-              className={`h-4 w-4 text-forest ${isRefreshing ? 'animate-spin' : ''}`}
+              className={`h-4 w-4 text-amber-400 ${isRefreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             <span>Actualizar</span>
           </Button>
         </div>
-
-        {movements.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ivory-border bg-ivory px-4 py-8 text-center">
-            <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-mint-border bg-mint text-forest">
-              <History className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h2 className="text-sm font-extrabold text-petrol">
-              Todavía no tienes movimientos
-            </h2>
-            <p className="mt-1 max-w-xs text-xs font-medium leading-relaxed text-petrol-muted">
-              Cuando el administrador o moderador registre una recarga o retiro,
-              verás concepto, fecha, importe y estado aquí.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={() => openCoinsModal('RECARGAR')}
-              >
-                <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Recargar</span>
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => openCoinsModal('RETIRAR')}
-              >
-                <ArrowUpRight className="h-4 w-4 text-forest" aria-hidden="true" />
-                <span>Retirar</span>
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="divide-y divide-ivory-border">
-            {movements.map((m) => {
-              const meta = getMovementVisualMeta(m);
-              const Icon = meta.IconComp;
-              return (
-                <article
-                  key={m.id}
-                  data-testid={`player-movement-${m.id}`}
-                  className="flex items-start justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
-                >
-                  {/* Izquierda: Icono, Concepto, Fecha y Referencia */}
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span
-                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${meta.iconBgClass}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 space-y-0.5">
-                      <h2 className="text-sm font-extrabold text-petrol">
-                        {meta.typeLabel}
-                      </h2>
-                      <p className="text-xs font-medium text-petrol-muted">
-                        {m.concept}
-                      </p>
-                      <p className="text-[11px] font-medium text-petrol-soft">
-                        {formatDateTime(m.createdAt)} · Ref:{' '}
-                        <strong className="font-bold text-petrol">
-                          {m.reference}
-                        </strong>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Derecha: Importe, Estado y Saldo resultante */}
-                  <div className="shrink-0 text-right space-y-1">
-                    <span
-                      className={`block text-base font-extrabold tabular-nums ${meta.amountColor}`}
-                    >
-                      {meta.signPrefix}
-                      {m.amount}
-                    </span>
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${meta.badgeClass}`}
-                    >
-                      {meta.statusLabel}
-                    </span>
-                    <span className="block text-[10px] font-bold text-petrol-soft tabular-nums">
-                      Disp: {m.balanceAfter} · Res: {m.reservedAfter}
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
       </section>
+
+      {movements.length === 0 ? (
+        <div className="casino-card flex flex-col items-center justify-center px-4 py-10 text-center">
+          <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-400">
+            <History className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-sm font-black text-white">
+            Todavía no tienes movimientos
+          </h2>
+          <p className="mt-1 max-w-xs text-xs font-medium leading-relaxed text-slate-400">
+            Cuando realices una recarga, jugada, transferencia o retiro, verás todo el detalle aquí.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => openCoinsModal('RECARGAR')}
+            >
+              <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Recargar</span>
+            </Button>
+            <Button
+              type="button"
+              variant="gold"
+              size="sm"
+              onClick={() => openCoinsModal('RETIRAR')}
+            >
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              <span>Retirar</span>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {movements.map((m) => {
+            const meta = getMovementVisualMeta(m);
+            const Icon = meta.IconComp;
+            return (
+              <article
+                key={m.id}
+                data-testid={`player-movement-${m.id}`}
+                className={`rounded-2xl border bg-[#0A162D]/95 p-4 backdrop-blur-md transition-transform duration-150 hover:scale-[1.005] flex items-start justify-between gap-3 ${meta.cardBorderClass}`}
+              >
+                {/* Izquierda: Icono, Concepto, Fecha y Referencia */}
+                <div className="flex min-w-0 items-start gap-3">
+                  <span
+                    className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${meta.iconBgClass}`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <h2 className="text-sm font-black text-white">
+                      {meta.typeLabel}
+                    </h2>
+                    <p className="text-xs font-semibold text-slate-300">
+                      {m.concept}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-400">
+                      {formatDateTime(m.createdAt)} · Ref:{' '}
+                      <strong className="font-bold text-slate-200">
+                        {m.reference}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Derecha: Importe, Estado y Saldo resultante */}
+                <div className="shrink-0 text-right space-y-1.5">
+                  <span
+                    className={`block text-lg font-black tabular-nums ${meta.amountColor}`}
+                  >
+                    {meta.signPrefix}
+                    {m.amount}
+                  </span>
+                  <span
+                    className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${meta.badgeClass}`}
+                  >
+                    {meta.statusLabel}
+                  </span>
+                  <span className="block text-[10px] font-bold text-slate-400 tabular-nums">
+                    Disp: {m.balanceAfter} · Res: {m.reservedAfter}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
 
 /**
- * Perfil del jugador:
- * - Una sola superficie limpia sin tarjetas anidadas.
- * - Nombre y estado de cuenta arriba.
- * - ID público en una fila compacta con botón «Copiar ID».
- * - Disponible y Reservado para retiro juntos en la misma vista sin hacer scroll.
+ * Perfil del jugador con estética nocturna dorada (Imagen 1):
+ * Conserva todas las funciones (Copiar ID, Disponible, Reservado, Operaciones rápidas,
+ * Soporte por WhatsApp y Cerrar sesión).
  */
 export const PlayerProfileTab: React.FC = () => {
   const { user, logout } = useAuth();
-  const { openSendCoinsModal, openNotificationsModal, openCoinsModal } = useOutletContext<OutletContextType>();
+  const { openSendCoinsModal, openNotificationsModal } =
+    useOutletContext<OutletContextType>();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -1083,68 +1192,74 @@ export const PlayerProfileTab: React.FC = () => {
   return (
     <section
       aria-label="Perfil del jugador"
-      className="rounded-2xl border border-ivory-border bg-white p-5 shadow-card divide-y divide-ivory-border"
+      className="casino-card-gold p-5 space-y-4"
     >
       {/* 1. Nombre y estado de cuenta arriba */}
-      <div className="flex items-start justify-between gap-3 pb-4">
+      <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-4">
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
             Cuenta de {user.role.toLowerCase()}
           </span>
-          <h1 className="text-xl font-extrabold text-petrol">
+          <h1 className="text-2xl font-black text-white mt-0.5">
             {user.displayName}
           </h1>
-          <p className="text-xs font-medium text-petrol-muted break-all">
+          <p className="text-xs font-medium text-slate-400 break-all">
             {user.email}
           </p>
         </div>
-        <span className="inline-flex items-center rounded-full border border-mint-border bg-mint px-3 py-1 text-xs font-extrabold text-forest">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/60 bg-emerald-500/15 px-3 py-1 text-xs font-black text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           {user.status}
         </span>
       </div>
 
-      {/* 2. ID público como fila compacta con botón «Copiar ID» */}
-      <div className="flex items-center justify-between gap-3 py-3.5">
+      {/* 2. ID público en dorado brillante con botón Copiar ID */}
+      <div className="flex items-center justify-between gap-3 py-1">
         <div>
-          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
             Tu ID público de jugador
           </span>
-          <span className="text-xl font-extrabold text-forest tabular-nums">
+          <span className="text-2xl font-black text-amber-400 tabular-nums tracking-wide drop-shadow-[0_0_10px_rgba(251,191,36,0.28)]">
             {user.publicId}
           </span>
         </div>
         <CopyPlayerIdButton publicId={user.publicId} size="sm" label="Copiar ID" />
       </div>
 
-      {/* 3. Disponible y Reservado para retiro juntos */}
-      <div className="grid grid-cols-2 gap-3 py-4">
-        <div className="rounded-xl bg-mint/70 px-3.5 py-2.5">
-          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+      {/* 3. Disponible y Reservado para retiro en tarjetas oscuras luminosas */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-slate-500/35 bg-[#081327]/95 p-3.5 shadow-inner">
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+            <Coins className="h-4 w-4 text-amber-400" />
             Disponible
           </span>
           <span
             data-testid="profile-available-balance"
-            className="mt-0.5 block text-xl font-extrabold text-petrol tabular-nums"
+            className="mt-1 block text-2xl font-black text-amber-400 tabular-nums"
           >
-            {user.balance} monedas
+            {user.balance}
           </span>
+          <span className="text-xs font-extrabold text-white">monedas</span>
         </div>
-        <div className="rounded-xl bg-ivory px-3.5 py-2.5">
-          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
-            Reservado para retiro
+
+        <div className="rounded-2xl border border-slate-500/35 bg-[#081327]/95 p-3.5 shadow-inner">
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+            <Lock className="h-4 w-4 text-amber-400" />
+            Reservado retiro
           </span>
           <span
             data-testid="profile-reserved-balance"
-            className="mt-0.5 block text-xl font-extrabold text-petrol tabular-nums"
+            className="mt-1 block text-2xl font-black text-white tabular-nums"
           >
-            {user.reservedBalance ?? 0} monedas
+            {user.reservedBalance ?? 0}
           </span>
+          <span className="text-xs font-extrabold text-slate-300">monedas</span>
         </div>
       </div>
 
-      {/* 4. Acciones rápidas de billetera y notificaciones */}
-      <div className="py-4 space-y-2.5">
-        <span className="block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+      {/* 4. Operaciones rápidas de billetera y notificaciones */}
+      <div className="space-y-2 border-t border-white/10 pt-3.5">
+        <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
           Operaciones rápidas
         </span>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1153,9 +1268,9 @@ export const PlayerProfileTab: React.FC = () => {
             variant="secondary"
             size="default"
             onClick={openSendCoinsModal}
-            className="justify-start border-gold-edge/60 bg-gold-light/60 hover:bg-gold-light text-petrol font-bold"
+            className="justify-start border-amber-400/45 text-amber-300 hover:text-amber-200"
           >
-            <Send className="h-4 w-4 mr-2 text-gold-dark" />
+            <Send className="h-4 w-4 mr-1 text-amber-400" />
             <span>Enviar monedas a otro jugador</span>
           </Button>
 
@@ -1164,19 +1279,20 @@ export const PlayerProfileTab: React.FC = () => {
             variant="secondary"
             size="default"
             onClick={openNotificationsModal}
-            className="justify-start border-mint-border bg-mint/50 hover:bg-mint text-forest font-bold"
+            className="justify-start border-emerald-400/45 text-emerald-300 hover:text-emerald-200"
           >
-            <Bell className="h-4 w-4 mr-2 text-forest" />
+            <Bell className="h-4 w-4 mr-1 text-emerald-400" />
             <span>Ver mis notificaciones</span>
           </Button>
         </div>
       </div>
 
       {/* 5. Metadatos compactos y acciones */}
-      <div className="pt-4 space-y-3">
-        <div className="flex items-center justify-between text-xs font-medium text-petrol-muted">
+      <div className="border-t border-white/10 pt-3.5 space-y-3">
+        <div className="flex items-center justify-between text-xs font-medium text-slate-300">
           <span>Miembro desde</span>
-          <strong className="font-bold text-petrol">
+          <strong className="inline-flex items-center gap-1.5 font-extrabold text-white">
+            <Calendar className="h-3.5 w-3.5 text-amber-400" />
             {formatShortDate(user.createdAt)}
           </strong>
         </div>

@@ -145,8 +145,8 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
         </form>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-900">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <div className="flex items-start gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs font-bold text-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
             <span>{error}</span>
           </div>
         )}
@@ -167,8 +167,8 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
                 <span
                   className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase ${
                     foundRound.status === 'ABIERTA'
-                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                      : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                      ? 'bg-amber-400/20 text-amber-300 border border-amber-400/50'
+                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
                   }`}
                 >
                   {foundRound.status === 'ABIERTA'
@@ -180,21 +180,21 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
 
             {/* Si la ronda aún está en curso */}
             {foundRound.status === 'ABIERTA' ? (
-              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-petrol">
-                <div className="flex items-center gap-1.5 font-black text-amber-950">
-                  <Clock className="h-4 w-4 text-amber-700" />
+              <div className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-slate-100">
+                <div className="flex items-center gap-1.5 font-black text-amber-300">
+                  <Clock className="h-4 w-4 text-amber-400" />
                   <span>Sorteo en Curso · Número Oculto y Sellado</span>
                 </div>
-                <p className="text-[11px] font-medium leading-relaxed text-amber-900">
+                <p className="text-[11px] font-medium leading-relaxed text-slate-300">
                   El número ganador de esta ronda ya fue escogido mediante un
                   generador criptográfico y sellado en el código SHA-256 de abajo
                   antes de recibir cualquier apuesta.
                 </p>
-                <p className="text-[11px] font-extrabold text-amber-950">
+                <p className="text-[11px] font-extrabold text-amber-200">
                   Al terminar la hora se revelará automáticamente el número y la
                   palabra secreta. Nadie puede cambiarlo ni alterarlo.
                 </p>
-                <div className="rounded-lg border border-amber-300/80 bg-white p-2">
+                <div className="rounded-lg border border-amber-400/40 bg-[#040A17] p-2">
                   <div className="flex items-center justify-between text-[10px] font-bold text-petrol-muted mb-1">
                     <span>Código SHA-256 Sellado:</span>
                     <button
@@ -230,7 +230,7 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
                   </div>
                 </div>
 
-                <div className="space-y-1 rounded-xl border border-ivory-border bg-white p-2.5">
+                <div className="space-y-1 rounded-xl border border-slate-500/35 bg-[#040A17] p-2.5">
                   <div className="flex items-center justify-between text-[10px] font-bold text-petrol-muted">
                     <span>Palabra secreta revelada:</span>
                     <button
@@ -261,7 +261,7 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
                       {foundRound.winners.map((w: any, idx: number) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between rounded-lg border border-ivory-border bg-white p-2 text-[11px]"
+                          className="flex items-center justify-between rounded-lg border border-slate-500/35 bg-[#071226] p-2 text-[11px]"
                         >
                           <span className="font-extrabold text-petrol truncate">
                             {w.playerName} ({w.playerPublicId})
@@ -273,7 +273,7 @@ export const RoundSearchModal: React.FC<RoundSearchModalProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-dashed border-ivory-border bg-white p-2 text-center text-[11px] font-bold text-petrol-muted">
+                    <div className="rounded-lg border border-dashed border-slate-500/40 bg-[#071226] p-2 text-center text-[11px] font-bold text-slate-400">
                       Ningún jugador acertó en este sorteo.
                     </div>
                   )}

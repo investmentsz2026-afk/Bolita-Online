@@ -488,20 +488,20 @@ export const PlayerTableTab: React.FC = () => {
       {/* Cabecera superior de la Mesa: Ronda, Cuenta regresiva, Saldo disponible y conmutadores */}
       <section
         aria-label="Estado de la ronda activa y saldo disponible"
-        className="rounded-2xl border-2 border-mint-border bg-gradient-to-b from-mint to-white p-4 shadow-card space-y-3"
+        className="casino-card-emerald p-4 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-mint-border bg-white text-forest">
-              <CircleDot className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-400/15 text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.25)]">
+              <CircleDot className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
+              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
                 Ronda abierta actual · 1 al 100
               </span>
               <span
                 data-testid="table-active-round-code"
-                className="text-sm font-extrabold text-petrol tabular-nums"
+                className="text-sm font-black text-amber-400 tabular-nums"
               >
                 {activeRound
                   ? `Ronda ${activeRound.publicCode}`
@@ -517,9 +517,9 @@ export const PlayerTableTab: React.FC = () => {
               type="button"
               onClick={() => setViewMode('MESA')}
               data-testid="btn-switch-mesa"
-              className={`min-h-[40px] rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'MESA'
-                ? 'bg-forest text-white shadow-sm'
-                : 'bg-white text-petrol border border-ivory-border'
+              className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-black transition-all ${viewMode === 'MESA'
+                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B] border border-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.35)]'
+                : 'bg-[#081326] text-slate-300 border border-slate-500/35 hover:text-white'
                 }`}
             >
               Apostar
@@ -531,9 +531,9 @@ export const PlayerTableTab: React.FC = () => {
                 loadMyTickets();
               }}
               data-testid="btn-switch-my-tickets"
-              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'TICKETS'
-                ? 'bg-forest text-white shadow-sm'
-                : 'bg-white text-petrol border border-ivory-border'
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-black transition-all ${viewMode === 'TICKETS'
+                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B] border border-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.35)]'
+                : 'bg-[#081326] text-slate-300 border border-slate-500/35 hover:text-white'
                 }`}
             >
               <TicketIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -546,9 +546,9 @@ export const PlayerTableTab: React.FC = () => {
                 loadRoundsHistory();
               }}
               data-testid="btn-switch-history"
-              className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${viewMode === 'HISTORIAL'
-                ? 'bg-forest text-white shadow-sm'
-                : 'bg-white text-petrol border border-ivory-border'
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-black transition-all ${viewMode === 'HISTORIAL'
+                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-[#050C1B] border border-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.35)]'
+                : 'bg-[#081326] text-slate-300 border border-slate-500/35 hover:text-white'
                 }`}
             >
               <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -561,9 +561,9 @@ export const PlayerTableTab: React.FC = () => {
                 setSearchModalOpen(true);
               }}
               data-testid="btn-open-search-modal"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-ivory-border bg-white px-2.5 py-1.5 text-xs font-extrabold text-petrol hover:bg-ivory cursor-pointer transition-colors"
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-emerald-400/45 bg-[#081326] px-2.5 py-1.5 text-xs font-black text-emerald-300 hover:bg-emerald-500/15 cursor-pointer transition-all"
             >
-              <Search className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+              <Search className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               <span>Buscar / Verificar</span>
             </button>
           </div>
@@ -571,14 +571,14 @@ export const PlayerTableTab: React.FC = () => {
 
         {/* Franja de Cuenta Regresiva del servidor y Saldo Disponible */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-ivory-border bg-white px-3 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
-              <Clock className="h-3 w-3 text-gold-dark" aria-hidden="true" />
+          <div className="rounded-xl border border-amber-400/35 bg-[#071226]/95 px-3 py-2.5">
+            <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+              <Clock className="h-3 w-3 text-amber-400" aria-hidden="true" />
               <span>{remainingSecs <= 60 ? 'Giro de ruleta en' : 'Cierre de apuestas'}</span>
             </span>
             <span
               data-testid="table-countdown"
-              className={`mt-0.5 block text-xl font-extrabold tabular-nums ${remainingSecs <= 60 ? 'text-amber-600 animate-pulse' : 'text-petrol'
+              className={`mt-0.5 block text-xl font-black tabular-nums ${remainingSecs <= 60 ? 'text-amber-400 animate-pulse' : 'text-white'
                 }`}
             >
               {activeRound
@@ -587,33 +587,33 @@ export const PlayerTableTab: React.FC = () => {
                   : formatCountdownMMSS(remainingSecs - 60)
                 : '00:00'}
             </span>
-            <span className="block text-[10px] font-bold text-petrol-muted tabular-nums">
+            <span className="block text-[10px] font-bold text-slate-400 tabular-nums">
               {remainingSecs <= 60
                 ? '⛔ Apuestas cerradas · Sorteo en vivo'
                 : 'Apuestas abiertas (Cierre min. 59)'}
             </span>
           </div>
 
-          <div className="rounded-xl border border-ivory-border bg-white px-3 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-petrol-muted">
-              <Coins className="h-3 w-3 text-forest" aria-hidden="true" />
+          <div className="rounded-xl border border-emerald-400/35 bg-[#071226]/95 px-3 py-2.5">
+            <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+              <Coins className="h-3 w-3 text-emerald-400" aria-hidden="true" />
               <span>Disponible</span>
             </span>
             <span
               data-testid="table-available-balance"
-              className="mt-0.5 block text-xl font-extrabold text-forest tabular-nums"
+              className="mt-0.5 block text-xl font-black text-emerald-400 tabular-nums"
             >
-              {user.balance} <span className="text-xs font-bold">monedas</span>
+              {user.balance} <span className="text-xs font-bold text-slate-300">monedas</span>
             </span>
           </div>
         </div>
 
         {/* Código Criptográfico SHA-256 publicado antes de abrir las apuestas */}
         {activeRound && (
-          <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-2 shadow-xs">
+          <div className="rounded-2xl border border-emerald-400/35 bg-[#071226]/95 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-black text-petrol">
-                <ShieldCheck className="h-4 w-4 text-forest shrink-0" />
+              <span className="flex items-center gap-1.5 text-xs font-black text-white">
+                <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
                 <span>Código Criptográfico del Sorteo (SHA-256)</span>
               </span>
               <button
@@ -624,18 +624,18 @@ export const PlayerTableTab: React.FC = () => {
                     'Código SHA-256 del sorteo',
                   )
                 }
-                className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-mint-border bg-mint-soft px-2.5 py-1 text-[11px] font-extrabold text-forest hover:bg-mint cursor-pointer"
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Copiar código</span>
               </button>
             </div>
-            <p className="text-[11px] font-medium leading-relaxed text-petrol-muted">
+            <p className="text-[11px] font-medium leading-relaxed text-slate-300">
               El número ganador ya fue elegido con generador seguro y sellado en este código antes de recibir apuestas. Al terminar la hora, se revelará la palabra secreta para que compruebes que el número no cambió.
             </p>
             <div
               data-testid="table-commitment-hash"
-              className="break-all rounded-lg border border-ivory-border bg-ivory p-2 font-mono text-[10px] font-extrabold text-petrol"
+              className="break-all rounded-lg border border-slate-600/40 bg-[#040A17] p-2 font-mono text-[10px] font-extrabold text-amber-300"
             >
               {activeRound.commitmentHash}
             </div>
@@ -646,7 +646,7 @@ export const PlayerTableTab: React.FC = () => {
                   setSearchModalQuery(activeRound.publicCode);
                   setSearchModalOpen(true);
                 }}
-                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-forest bg-forest text-white px-3 py-1.5 text-xs font-black shadow-xs hover:bg-forest-light cursor-pointer"
+                className="btn-emerald-3d inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs cursor-pointer"
               >
                 <Search className="h-3.5 w-3.5" />
                 <span>Buscar o Verificar Número Ganador con ID / Hash</span>
@@ -657,12 +657,12 @@ export const PlayerTableTab: React.FC = () => {
 
         {/* Aviso de ronda anterior cerrada pendiente de resultado */}
         {tableState?.previousClosedRound && (
-          <div className="rounded-xl border border-gold-edge/40 bg-gold-light/45 px-3 py-2 text-[11px] font-bold text-petrol">
-            <span className="inline-block rounded-md bg-gold px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-petrol-deep mr-1.5">
+          <div className="rounded-xl border border-amber-400/45 bg-amber-400/10 px-3 py-2 text-[11px] font-bold text-amber-200">
+            <span className="inline-block rounded-md bg-amber-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-[#050C1B] mr-1.5">
               Apuestas cerradas
             </span>
             Ronda{' '}
-            <strong className="tabular-nums">
+            <strong className="tabular-nums text-white">
               {tableState.previousClosedRound.publicCode}
             </strong>
             :{' '}
@@ -676,9 +676,9 @@ export const PlayerTableTab: React.FC = () => {
         {tableState?.incident && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950"
+            className="flex items-start gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs font-bold text-rose-200"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
             <span>{tableState.incident.reason}</span>
           </div>
         )}
@@ -714,16 +714,16 @@ export const PlayerTableTab: React.FC = () => {
         latestRevealed.revealedWinningNumber !== null &&
         !isRecentSpin &&
         remainingSecs > 10 && (
-          <div className="flex items-center justify-between rounded-2xl border border-ivory-border bg-white p-3 shadow-xs">
+          <div className="flex items-center justify-between rounded-2xl border border-amber-400/40 bg-[#0A162D]/95 p-3 shadow-[0_0_16px_rgba(251,191,36,0.12)]">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-petrol bg-gold text-sm font-black text-petrol-deep tabular-nums">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-gradient-to-b from-amber-300 to-amber-500 text-sm font-black text-[#050C1B] tabular-nums shadow-[0_0_10px_rgba(251,191,36,0.4)]">
                 #{latestRevealed.revealedWinningNumber}
               </span>
               <div>
-                <span className="block text-xs font-black text-petrol">
+                <span className="block text-xs font-black text-white">
                   Último Ganador: #{latestRevealed.revealedWinningNumber} (Ronda {latestRevealed.publicCode})
                 </span>
-                <span className="block text-[10px] font-bold text-petrol-muted">
+                <span className="block text-[10px] font-bold text-slate-400">
                   Sorteo sellado antes de apostar · Verificado por SHA-256
                 </span>
               </div>
@@ -734,7 +734,7 @@ export const PlayerTableTab: React.FC = () => {
                 setViewMode('HISTORIAL');
                 loadRoundsHistory();
               }}
-              className="inline-flex items-center gap-1 text-xs font-black text-forest hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-black text-amber-400 hover:text-amber-300 cursor-pointer"
             >
               <span>Ver en historial</span>
               <span>→</span>
@@ -747,31 +747,31 @@ export const PlayerTableTab: React.FC = () => {
         <section
           role="status"
           data-testid="issued-ticket-banner"
-          className="rounded-2xl border-2 border-forest bg-mint-soft p-4 shadow-card space-y-2.5"
+          className="casino-card-emerald p-4 space-y-2.5 border-emerald-400/70"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <CheckCircle2
-                className="h-5 w-5 shrink-0 text-forest"
+                className="h-5 w-5 shrink-0 text-emerald-400"
                 aria-hidden="true"
               />
               <div>
-                <h2 className="text-sm font-extrabold text-petrol">
+                <h2 className="text-sm font-black text-white">
                   ¡Jugada aceptada! Ticket{' '}
                   <span
                     data-testid="issued-ticket-code"
-                    className="text-forest tabular-nums"
+                    className="text-amber-400 tabular-nums"
                   >
                     {issuedTicket.ticketCode}
                   </span>
                 </h2>
-                <p className="text-xs font-bold text-petrol-muted tabular-nums">
+                <p className="text-xs font-bold text-slate-300 tabular-nums">
                   Ronda {issuedTicket.roundPublicId} · Número{' '}
-                  <strong className="text-petrol">
+                  <strong className="text-amber-300">
                     {issuedTicket.chosenNumber}
                   </strong>{' '}
                   · Importe:{' '}
-                  <strong className="text-petrol">
+                  <strong className="text-white">
                     {issuedTicket.amount} monedas
                   </strong>
                 </p>
@@ -780,17 +780,17 @@ export const PlayerTableTab: React.FC = () => {
             <button
               type="button"
               onClick={() => setIssuedTicket(null)}
-              className="text-xs font-extrabold text-petrol-muted hover:text-petrol"
+              className="text-xs font-extrabold text-slate-400 hover:text-white"
             >
               Cerrar
             </button>
           </div>
 
-          <div className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-petrol tabular-nums">
+          <div className="rounded-xl border border-emerald-400/30 bg-[#050C1B]/80 px-3 py-2 text-xs font-bold text-slate-200 tabular-nums">
             Premio total posible ({issuedTicket.multiplier}x1):{' '}
             <strong
               data-testid="issued-ticket-payout"
-              className="text-forest text-sm"
+              className="text-emerald-400 text-sm font-black"
             >
               {issuedTicket.possiblePayout} monedas
             </strong>
@@ -808,13 +808,13 @@ export const PlayerTableTab: React.FC = () => {
                 )
               }
             >
-              <Copy className="h-3.5 w-3.5 text-forest" />
+              <Copy className="h-3.5 w-3.5 text-amber-400" />
               <span>Copiar código</span>
             </Button>
 
             <Button
               type="button"
-              variant="default"
+              variant="gold"
               size="sm"
               onClick={() => {
                 setViewMode('TICKETS');
@@ -829,36 +829,35 @@ export const PlayerTableTab: React.FC = () => {
         </section>
       )}
 
-      {/* ==================== VISTA 1: SELECTOR DE NÚMERO Y APUESTA ==================== */}
+      {/* ==================== VISTA 1: SELECTOR DE NÚMERO Y APUESTA (ESTILO IMAGEN 4) ==================== */}
       {viewMode === 'MESA' && (
         <section
           aria-label="Selector de número del 1 al 100 y formulario de apuesta"
-          className="rounded-2xl border border-ivory-border bg-white p-4 shadow-card space-y-4"
+          className="casino-card-gold p-4 space-y-4"
         >
           {/* Indicador permanente del número seleccionado + buscador rápido "Ir al número" */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div
                 data-testid="selected-number-badge"
-                className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-forest bg-gold-light text-petrol shadow-sm"
+                className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-amber-200 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-[#050C1B] shadow-[0_0_18px_rgba(251,191,36,0.45)]"
               >
-                <span className="text-[9px] font-extrabold uppercase leading-none text-petrol-muted">
+                <span className="text-[9px] font-black uppercase leading-none tracking-tight">
                   Elegido
                 </span>
-                <span className="text-lg font-extrabold leading-tight tabular-nums">
+                <span className="text-xl font-black leading-tight tabular-nums">
                   {selectedNumber}
                 </span>
               </div>
               <div>
-                <h1 className="text-sm font-extrabold text-petrol">
+                <h1 className="text-sm font-black text-white">
                   Número seleccionado:{' '}
-                  <span className="text-forest tabular-nums">
+                  <span className="text-amber-400 tabular-nums text-base">
                     #{selectedNumber}
                   </span>
                 </h1>
-                <p className="text-xs font-medium text-petrol-muted">
-                  Pago total {multiplier} por 1 · Elige por rango o escribe el
-                  número
+                <p className="text-xs font-semibold text-slate-300">
+                  Pago total <strong className="text-emerald-400">{multiplier} por 1</strong> · Elige por rango o escribe el número
                 </p>
               </div>
             </div>
@@ -882,23 +881,23 @@ export const PlayerTableTab: React.FC = () => {
                 type="submit"
                 variant="secondary"
                 size="sm"
-                className="shrink-0"
+                className="shrink-0 border-amber-400/50"
               >
-                <Hash className="h-3.5 w-3.5 text-forest" />
+                <Hash className="h-3.5 w-3.5 text-amber-400" />
                 <span>Ir</span>
               </Button>
             </form>
           </div>
 
           {jumpError && (
-            <p role="alert" className="text-xs font-bold text-rose-700">
+            <p role="alert" className="text-xs font-bold text-rose-400">
               {jumpError}
             </p>
           )}
 
-          {/* Pestañas de rangos de 20 números para evitar desplazamientos largos a 360 px */}
+          {/* Pestañas de rangos de 20 números */}
           <div>
-            <span className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+            <span className="mb-2 block text-[11px] font-black uppercase tracking-wider text-slate-300 text-center">
               Rangos de números
             </span>
             <div className="grid grid-cols-5 gap-1.5">
@@ -911,11 +910,11 @@ export const PlayerTableTab: React.FC = () => {
                     key={range.label}
                     type="button"
                     onClick={() => setActiveRangeIndex(idx)}
-                    className={`min-h-[44px] rounded-xl border px-1.5 py-1.5 text-xs font-extrabold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${isRangeActive
-                      ? 'border-forest bg-forest text-white shadow-sm'
+                    className={`min-h-[44px] rounded-xl border px-1 py-1.5 text-xs font-black tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${isRangeActive
+                      ? 'border-emerald-300 bg-gradient-to-b from-emerald-400/30 to-emerald-600/20 text-white shadow-[0_0_16px_rgba(16,185,129,0.45)]'
                       : containsSelected
-                        ? 'border-forest bg-mint text-forest'
-                        : 'border-ivory-border bg-ivory text-petrol hover:bg-mint-soft'
+                        ? 'border-amber-400/70 bg-amber-400/15 text-amber-300'
+                        : 'border-slate-500/35 bg-[#071226]/90 text-slate-300 hover:border-amber-400/45 hover:text-white'
                       }`}
                   >
                     {range.label}
@@ -925,8 +924,7 @@ export const PlayerTableTab: React.FC = () => {
             </div>
           </div>
 
-          {/* Cuadrícula compacta de 20 números (5 columnas × 4 filas, controles >= 44px)
-              Distingue el seleccionado con borde grueso, anillo, icono Check, etiqueta "ELEGIDO" y color */}
+          {/* Cuadrícula de 20 números estilo Casino Nocturno */}
           <div
             role="group"
             aria-label={`Números del ${currentRange.min} al ${currentRange.max}`}
@@ -941,22 +939,22 @@ export const PlayerTableTab: React.FC = () => {
                   onClick={() => setSelectedNumber(num)}
                   aria-pressed={isSelected}
                   data-testid={`num-btn-${num}`}
-                  className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${isSelected
-                    ? 'border-2 border-petrol bg-gold text-petrol-deep ring-2 ring-forest/40 shadow-sm'
-                    : 'border-ivory-border bg-ivory text-petrol hover:border-forest hover:bg-mint-soft'
+                  className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-xl border text-sm font-black tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 ${isSelected
+                    ? 'border-amber-200 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-[#050C1B] shadow-[0_0_20px_rgba(251,191,36,0.55)] scale-[1.03]'
+                    : 'border-slate-500/35 bg-[#071226]/95 text-white hover:border-amber-400/60 hover:bg-[#0D1E3A]'
                     }`}
                 >
                   <span className="flex items-center gap-0.5 leading-none">
                     {isSelected && (
                       <Check
-                        className="h-3.5 w-3.5 stroke-[3] text-petrol-deep"
+                        className="h-3.5 w-3.5 stroke-[3] text-[#050C1B]"
                         aria-hidden="true"
                       />
                     )}
                     <span>{num}</span>
                   </span>
                   {isSelected && (
-                    <span className="mt-0.5 text-[9px] font-black uppercase tracking-tighter text-petrol-deep">
+                    <span className="mt-0.5 text-[9px] font-black uppercase tracking-tighter text-[#050C1B]">
                       Elegido
                     </span>
                   )}
@@ -965,22 +963,23 @@ export const PlayerTableTab: React.FC = () => {
             })}
           </div>
 
-          {/* Formulario de importe y vista previa de pago 70x1 */}
+          {/* Formulario de importe y vista previa de pago 80 por 1 */}
           <form
             onSubmit={handleOpenConfirmSheet}
             noValidate
-            className="space-y-3 border-t border-ivory-border pt-3.5"
+            className="space-y-3 border-t border-white/10 pt-3.5"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="bet-amount-input"
-                    className="text-xs font-extrabold text-petrol"
+                    className="flex items-center gap-1.5 text-xs font-extrabold text-white"
                   >
-                    Importe a apostar (monedas)
+                    <Coins className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Importe a apostar (monedas)</span>
                   </label>
-                  <span className="text-[11px] font-bold text-petrol-muted tabular-nums">
+                  <span className="text-[11px] font-extrabold text-emerald-400 tabular-nums">
                     Disponible: {user.balance}
                   </span>
                 </div>
@@ -995,11 +994,11 @@ export const PlayerTableTab: React.FC = () => {
                     setBetAmountInput(e.target.value);
                     if (betError) setBetError(null);
                   }}
-                  className="font-extrabold text-base tabular-nums"
+                  className="font-black text-base tabular-nums"
                 />
 
                 {/* Botones rápidos de importe >= 44px */}
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2 grid grid-cols-5 gap-1.5">
                   {[5, 10, 25, 50, 100].map((qty) => (
                     <button
                       key={qty}
@@ -1008,7 +1007,10 @@ export const PlayerTableTab: React.FC = () => {
                         setBetAmountInput(String(qty));
                         setBetError(null);
                       }}
-                      className="min-h-[44px] rounded-xl border border-ivory-border bg-ivory px-3 py-1 text-xs font-extrabold text-petrol hover:border-forest hover:bg-mint-soft tabular-nums"
+                      className={`min-h-[42px] rounded-xl border px-2 py-1 text-xs font-black tabular-nums transition-all active:scale-95 ${betAmountInput === String(qty)
+                        ? 'border-amber-300 bg-amber-400/25 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.28)]'
+                        : 'border-amber-400/35 bg-[#071226]/95 text-white hover:border-amber-400/70'
+                        }`}
                     >
                       {qty}
                     </button>
@@ -1016,22 +1018,22 @@ export const PlayerTableTab: React.FC = () => {
                 </div>
               </div>
 
-              {/* Resumen inmediato del premio 70 por 1 */}
-              <div className="flex flex-col justify-center rounded-2xl border border-mint-border bg-mint-soft p-3.5 space-y-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+              {/* Resumen inmediato del premio 80 por 1 */}
+              <div className="flex flex-col justify-center rounded-2xl border border-emerald-400/40 bg-[#071829]/95 p-3.5 space-y-1 shadow-[0_0_16px_rgba(16,185,129,0.12)]">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
                   Pago total ({multiplier} por 1)
                 </span>
                 <p
                   data-testid="bet-payout-preview"
-                  className="text-sm font-extrabold text-forest leading-snug tabular-nums"
+                  className="text-sm font-extrabold text-emerald-400 leading-snug tabular-nums"
                 >
                   Si aciertas, se acreditarán{' '}
-                  <span className="text-base underline decoration-gold-dark decoration-2">
+                  <span className="text-base text-amber-300 font-black underline decoration-amber-400/70 decoration-2">
                     {possiblePayout} monedas
                   </span>
                 </p>
-                <p className="text-[11px] font-bold text-petrol-muted tabular-nums">
-                  Saldo disponible que quedará: {resultingBalance} monedas
+                <p className="text-[11px] font-bold text-slate-400 tabular-nums">
+                  Saldo disponible que quedará: <strong className="text-white">{resultingBalance}</strong> monedas
                 </p>
               </div>
             </div>
@@ -1039,7 +1041,7 @@ export const PlayerTableTab: React.FC = () => {
             {betError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-900"
+                className="rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs font-bold text-rose-200"
               >
                 {betError}
               </div>
@@ -1047,7 +1049,7 @@ export const PlayerTableTab: React.FC = () => {
 
             <Button
               type="submit"
-              variant="default"
+              variant="gold"
               size="full"
               disabled={!activeRound || remainingSecs <= 60}
               data-testid="btn-open-bet-confirm"
@@ -1066,7 +1068,7 @@ export const PlayerTableTab: React.FC = () => {
       {viewMode === 'TICKETS' && (
         <section
           aria-label="Mis tickets emitidos"
-          className="overflow-hidden rounded-2xl border border-ivory-border bg-white p-3.5 sm:p-4 shadow-card space-y-3.5"
+          className="casino-card overflow-hidden p-3.5 sm:p-4 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -1151,17 +1153,17 @@ export const PlayerTableTab: React.FC = () => {
                       <span
                         data-testid={`ticket-status-${t.ticketCode}`}
                         className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${isWinner
-                          ? 'border-forest bg-mint text-forest'
+                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300'
                           : isNoPrize
-                            ? 'border-ivory-border bg-white text-petrol-muted'
-                            : 'border-gold-edge/40 bg-gold-light text-petrol'
+                            ? 'border-slate-500/40 bg-[#050C1B] text-slate-400'
+                            : 'border-amber-400/50 bg-amber-400/15 text-amber-300'
                           }`}
                       >
                         {t.statusLabel}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2.5 text-xs tabular-nums">
+                    <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#071226]/95 p-2.5 text-xs tabular-nums">
                       <div>
                         <span className="block text-[10px] font-bold uppercase text-petrol-muted">
                           Importe apostado
@@ -1200,8 +1202,8 @@ export const PlayerTableTab: React.FC = () => {
                     {t.revealedWinningNumber !== null && (
                       <div
                         className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs tabular-nums ${isWinner
-                          ? 'border border-mint-border bg-white text-forest'
-                          : 'border border-ivory-border bg-white/80 text-petrol'
+                          ? 'border border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                          : 'border border-white/10 bg-[#071226]/90 text-slate-200'
                           }`}
                       >
                         <div className="flex items-center gap-1.5 font-extrabold">
@@ -1283,7 +1285,7 @@ export const PlayerTableTab: React.FC = () => {
       {viewMode === 'HISTORIAL' && (
         <section
           aria-label="Historial público de resultados de rondas"
-          className="overflow-hidden rounded-2xl border border-ivory-border bg-white p-3.5 sm:p-4 shadow-card space-y-3.5"
+          className="casino-card overflow-hidden p-3.5 sm:p-4 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -1449,8 +1451,8 @@ export const PlayerTableTab: React.FC = () => {
                         <div className="text-right">
                           <span
                             className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${winnersTotal > 0
-                              ? 'border-mint-border bg-mint text-forest'
-                              : 'border-ivory-border bg-white text-petrol-muted'
+                              ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+                              : 'border-slate-500/40 bg-[#071226] text-slate-400'
                               }`}
                           >
                             {winnersTotal > 0
@@ -1594,7 +1596,7 @@ export const PlayerTableTab: React.FC = () => {
                         {selectedRoundDetail.winners.map((w, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center justify-between rounded-xl border border-ivory-border bg-white p-2.5 shadow-xs"
+                            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#071226]/95 p-2.5 shadow-xs"
                           >
                             <div className="min-w-0 flex-1">
                               <span className="block text-xs font-extrabold text-petrol truncate">
@@ -1643,8 +1645,8 @@ export const PlayerTableTab: React.FC = () => {
                                 <div
                                   key={t.id}
                                   className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${isWinner
-                                    ? 'border-mint-border bg-mint-soft'
-                                    : 'border-ivory-border bg-white'
+                                    ? 'border-emerald-400/50 bg-emerald-500/15'
+                                    : 'border-white/10 bg-[#071226]/95'
                                     }`}
                                 >
                                   <div className="flex items-center gap-2">
@@ -1829,11 +1831,11 @@ export const PlayerTableTab: React.FC = () => {
             <div
               role="status"
               data-testid="verifying-bet-banner"
-              className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2"
+              className="rounded-xl border border-amber-400/50 bg-amber-400/15 p-3 text-xs text-amber-200 space-y-2"
             >
               <div className="flex items-center gap-2 font-extrabold">
                 <Loader2
-                  className={`h-4 w-4 text-amber-700 ${isVerifyingLostBet ? 'animate-spin' : ''
+                  className={`h-4 w-4 text-amber-400 ${isVerifyingLostBet ? 'animate-spin' : ''
                     }`}
                 />
                 <span>Verificando tu jugada</span>
@@ -1849,7 +1851,7 @@ export const PlayerTableTab: React.FC = () => {
                   size="sm"
                   onClick={() => handleVerifyLostBet(lostConnectionKey)}
                 >
-                  <RefreshCw className="h-3.5 w-3.5 text-forest" />
+                  <RefreshCw className="h-3.5 w-3.5 text-emerald-400" />
                   <span>Comprobar estado del ticket</span>
                 </Button>
               )}
@@ -1859,7 +1861,7 @@ export const PlayerTableTab: React.FC = () => {
           {betError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-900"
+              className="rounded-xl border border-rose-400/50 bg-rose-500/15 p-3 text-xs font-bold text-rose-200"
             >
               {betError}
             </div>

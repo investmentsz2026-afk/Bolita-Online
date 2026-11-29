@@ -123,18 +123,18 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
               data-testid="verifier-match-badge"
               className={`flex items-start gap-2.5 rounded-2xl border p-3.5 ${
                 result.verified
-                  ? 'border-mint-border bg-mint-soft text-petrol'
-                  : 'border-rose-300 bg-rose-50 text-rose-950'
+                  ? 'border-emerald-400/50 bg-emerald-500/15 text-white'
+                  : 'border-rose-400/50 bg-rose-500/15 text-rose-200'
               }`}
             >
               {result.verified ? (
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-forest"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
                   aria-hidden="true"
                 />
               ) : (
                 <AlertTriangle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-700"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
                   aria-hidden="true"
                 />
               )}
@@ -195,7 +195,7 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
                 </div>
                 <dd
                   data-testid="verifier-preimage"
-                  className="break-all rounded-lg bg-white p-2 font-mono text-[10px] font-bold text-petrol"
+                  className="break-all rounded-lg border border-slate-600/40 bg-[#040A17] p-2 font-mono text-[10px] font-bold text-amber-300"
                 >
                   {result.preimage}
                 </dd>
@@ -203,7 +203,7 @@ export const RoundVerifierDialog: React.FC<RoundVerifierDialogProps> = ({
             </dl>
 
             {/* Comparación de huellas SHA-256 */}
-            <div className="rounded-2xl border border-ivory-border bg-white p-3 space-y-2">
+            <div className="rounded-2xl border border-slate-500/35 bg-[#071226] p-3 space-y-2">
               <div>
                 <span className="block text-[10px] font-extrabold uppercase text-petrol-muted">
                   Código o Huella original publicada antes del sorteo

@@ -4,18 +4,61 @@
 
 @layer base {
   html {
-    background-color: #FAF9F5;
-    color: #103A38;
+    background-color: #040A17;
+    color: #F8FAFC;
     font-family: 'Manrope', system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" 1, "cv05" 1;
     -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
   }
 
   body {
     min-height: 100dvh;
-    background-color: #FAF9F5;
-    color: #103A38;
+    background-color: #040A17;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(251, 191, 36, 0.13) 0%, transparent 38%),
+      radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.12) 0%, transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.08) 0%, transparent 48%),
+      linear-gradient(180deg, #061024 0%, #040A17 55%, #030712 100%);
+    background-attachment: fixed;
+    color: #F8FAFC;
     overflow-x: hidden;
+  }
+
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .casino-card {
+    @apply rounded-2xl border border-amber-400/25 bg-[#0A162D]/90 backdrop-blur-md shadow-card;
+  }
+
+  .casino-card-gold {
+    @apply rounded-2xl border border-amber-400/55 bg-gradient-to-b from-[#112244]/95 to-[#091429]/95 backdrop-blur-md shadow-glow-gold;
+  }
+
+  .casino-card-emerald {
+    @apply rounded-2xl border border-emerald-400/55 bg-gradient-to-b from-[#0C2636]/95 to-[#081628]/95 backdrop-blur-md shadow-glow-emerald;
+  }
+
+  .btn-gold-3d {
+    @apply relative overflow-hidden bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-[#050C1B] font-black border border-amber-200/80 border-b-[3px] border-b-amber-700 shadow-[0_6px_18px_rgba(251,191,36,0.35)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+  }
+
+  .btn-emerald-3d {
+    @apply relative overflow-hidden bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 text-[#031A14] font-black border border-emerald-200/70 border-b-[3px] border-b-emerald-800 shadow-[0_6px_18px_rgba(16,185,129,0.32)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+  }
+
+  .sphere-3d-gold {
+    background: radial-gradient(circle at 32% 28%, #FFFBEB 0%, #FDE047 22%, #F59E0B 62%, #92400E 100%);
+    box-shadow:
+      inset -4px -6px 12px rgba(120, 53, 15, 0.75),
+      inset 3px 3px 8px rgba(255, 255, 255, 0.65),
+      0 0 24px rgba(251, 191, 36, 0.55);
   }
 }
 

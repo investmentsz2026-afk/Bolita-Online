@@ -155,7 +155,7 @@ export const WhatsAppCoinsModal: React.FC<WhatsAppCoinsModalProps> = ({
         </div>
 
         {/* Contacto Oficial */}
-        <div className="flex items-center justify-between rounded-xl border border-ivory-border bg-white px-3 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-xl border border-slate-500/35 bg-[#071226]/95 px-3 py-2 text-xs">
           <span className="flex items-center gap-1.5 font-bold text-petrol-muted">
             <Phone className="h-3.5 w-3.5 text-forest" />
             <span>Número oficial:</span>

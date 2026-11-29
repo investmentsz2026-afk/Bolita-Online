@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    background-color: #040A17;
+    background-color: #030816;
     color: #F8FAFC;
     font-family: 'Manrope', system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" 1, "cv05" 1;
@@ -14,13 +14,7 @@
 
   body {
     min-height: 100dvh;
-    background-color: #040A17;
-    background-image:
-      radial-gradient(circle at 12% 10%, rgba(251, 191, 36, 0.13) 0%, transparent 38%),
-      radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.12) 0%, transparent 40%),
-      radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.08) 0%, transparent 48%),
-      linear-gradient(180deg, #061024 0%, #040A17 55%, #030712 100%);
-    background-attachment: fixed;
+    background-color: #030816;
     color: #F8FAFC;
     overflow-x: hidden;
   }
@@ -32,33 +26,134 @@
   }
 }
 
+/* Animaciones GPU-only para el fondo vivo de colores degradados en movimiento */
+@keyframes auroraDrift1 {
+  0%, 100% {
+    transform: translate3d(-8%, -6%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12%, 10%, 0) scale(1.15);
+  }
+}
+
+@keyframes auroraDrift2 {
+  0%, 100% {
+    transform: translate3d(10%, 8%, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(-14%, -10%, 0) scale(0.95);
+  }
+}
+
+@keyframes auroraDrift3 {
+  0%, 100% {
+    transform: translate3d(0%, 12%, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, -12%, 0) rotate(8deg) scale(1.12);
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-24deg);
+  }
+  45%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+  }
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(3deg);
+  }
+}
+
+.animate-aurora-1 {
+  animation: auroraDrift1 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-2 {
+  animation: auroraDrift2 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-3 {
+  animation: auroraDrift3 22s ease-in-out infinite;
+  will-change: transform;
+}
+
 @layer components {
   .casino-card {
-    @apply rounded-2xl border border-amber-400/25 bg-[#0A162D]/90 backdrop-blur-md shadow-card;
+    @apply rounded-2xl border border-sky-400/30 backdrop-blur-md;
+    background: linear-gradient(155deg, rgba(16, 42, 92, 0.88) 0%, rgba(7, 19, 44, 0.94) 60%, rgba(4, 12, 30, 0.97) 100%);
+    box-shadow:
+      0 10px 30px -6px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(125, 211, 252, 0.2);
   }
 
   .casino-card-gold {
-    @apply rounded-2xl border border-amber-400/55 bg-gradient-to-b from-[#112244]/95 to-[#091429]/95 backdrop-blur-md shadow-glow-gold;
+    @apply rounded-3xl border border-amber-400/70 backdrop-blur-md;
+    background: linear-gradient(150deg, rgba(20, 52, 108, 0.92) 0%, rgba(9, 25, 58, 0.95) 55%, rgba(6, 16, 40, 0.98) 100%);
+    box-shadow:
+      0 0 26px rgba(251, 191, 36, 0.24),
+      0 12px 32px -6px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(253, 224, 71, 0.35);
   }
 
   .casino-card-emerald {
-    @apply rounded-2xl border border-emerald-400/55 bg-gradient-to-b from-[#0C2636]/95 to-[#081628]/95 backdrop-blur-md shadow-glow-emerald;
+    @apply rounded-3xl border border-emerald-400/70 backdrop-blur-md;
+    background: linear-gradient(150deg, rgba(12, 56, 74, 0.92) 0%, rgba(7, 29, 54, 0.95) 58%, rgba(5, 16, 38, 0.98) 100%);
+    box-shadow:
+      0 0 26px rgba(16, 185, 129, 0.24),
+      0 12px 32px -6px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(110, 231, 183, 0.32);
+  }
+
+  .btn-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-shimmer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    animation: sheenSweep 3.8s ease-in-out infinite;
+    pointer-events: none;
   }
 
   .btn-gold-3d {
-    @apply relative overflow-hidden bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-[#050C1B] font-black border border-amber-200/80 border-b-[3px] border-b-amber-700 shadow-[0_6px_18px_rgba(251,191,36,0.35)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+    @apply btn-shimmer bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-500 text-[#050C1B] font-black border border-yellow-200 border-b-[3px] border-b-amber-700 shadow-[0_0_22px_rgba(251,191,36,0.45)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
   }
 
   .btn-emerald-3d {
-    @apply relative overflow-hidden bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 text-[#031A14] font-black border border-emerald-200/70 border-b-[3px] border-b-emerald-800 shadow-[0_6px_18px_rgba(16,185,129,0.32)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+    @apply btn-shimmer bg-gradient-to-b from-emerald-300 via-emerald-500 to-teal-600 text-[#031A14] font-black border border-emerald-200 border-b-[3px] border-b-emerald-800 shadow-[0_0_20px_rgba(16,185,129,0.42)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
   }
 
   .sphere-3d-gold {
-    background: radial-gradient(circle at 32% 28%, #FFFBEB 0%, #FDE047 22%, #F59E0B 62%, #92400E 100%);
+    background: radial-gradient(circle at 30% 26%, #FFFFFF 0%, #FEF08A 16%, #FBBF24 46%, #D97706 78%, #78350F 100%);
     box-shadow:
-      inset -4px -6px 12px rgba(120, 53, 15, 0.75),
-      inset 3px 3px 8px rgba(255, 255, 255, 0.65),
-      0 0 24px rgba(251, 191, 36, 0.55);
+      inset -5px -8px 14px rgba(120, 53, 15, 0.8),
+      inset 4px 4px 10px rgba(255, 255, 255, 0.78),
+      0 0 32px rgba(251, 191, 36, 0.72),
+      0 0 60px rgba(245, 158, 11, 0.35);
+    animation: orbFloat 4.2s ease-in-out infinite;
+  }
+
+  .sphere-3d-mini {
+    background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #FDE047 28%, #D97706 78%, #78350F 100%);
+    box-shadow:
+      inset -2px -3px 6px rgba(120, 53, 15, 0.8),
+      0 0 12px rgba(251, 191, 36, 0.65);
   }
 }
 

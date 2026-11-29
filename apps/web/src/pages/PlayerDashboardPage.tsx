@@ -368,10 +368,9 @@ export const PlayerLayout: React.FC = () => {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                      isActive
-                        ? 'bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 border border-amber-400/50 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
-                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${isActive
+                      ? 'bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 border border-amber-400/50 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`
                   }
                 >
@@ -392,16 +391,14 @@ export const PlayerLayout: React.FC = () => {
                 setModalOpen(true);
               }}
               title="Tu saldo disponible · Toca para recargar o retirar monedas"
-              className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black transition-all cursor-pointer active:scale-95 ${
-                isCoinsBouncing
-                  ? 'scale-125 border-amber-300 bg-amber-400 ring-4 ring-amber-400/50 text-[#050C1B] animate-bounce'
-                  : 'border-amber-400/60 bg-gradient-to-r from-[#0E1E3A] to-[#0A162D] text-white shadow-[0_0_16px_rgba(251,191,36,0.22)] hover:border-amber-300'
-              }`}
+              className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black transition-all cursor-pointer active:scale-95 ${isCoinsBouncing
+                ? 'scale-125 border-amber-300 bg-amber-400 ring-4 ring-amber-400/50 text-[#050C1B] animate-bounce'
+                : 'border-amber-400/60 bg-gradient-to-r from-[#0E1E3A] to-[#0A162D] text-white shadow-[0_0_16px_rgba(251,191,36,0.22)] hover:border-amber-300'
+                }`}
             >
               <Coins
-                className={`h-4 w-4 shrink-0 transition-transform ${
-                  isCoinsBouncing ? 'text-[#050C1B] scale-125' : 'text-amber-400'
-                }`}
+                className={`h-4 w-4 shrink-0 transition-transform ${isCoinsBouncing ? 'text-[#050C1B] scale-125' : 'text-amber-400'
+                  }`}
                 aria-hidden="true"
               />
               <span className="tabular-nums font-black text-white text-sm">
@@ -487,10 +484,9 @@ export const PlayerLayout: React.FC = () => {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                    isActive
-                      ? 'border border-amber-400/60 bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
-                      : 'text-slate-400 hover:text-white'
+                  `flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${isActive
+                    ? 'border border-amber-400/60 bg-gradient-to-b from-amber-400/20 to-amber-500/10 text-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+                    : 'text-slate-400 hover:text-white'
                   }`
                 }
               >
@@ -851,54 +847,67 @@ export const PlayerHomeTab: React.FC = () => {
       <div className="grid grid-cols-4 gap-2">
         <Link
           to="/panel/mesa"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-400/50 bg-gradient-to-b from-amber-400/15 to-[#0A162D] p-3 text-center shadow-[0_0_14px_rgba(251,191,36,0.16)] transition-all hover:border-amber-300 active:scale-95"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-400/70 bg-gradient-to-b from-amber-400/25 via-[#112A58] to-[#081530] p-3 text-center shadow-[0_0_18px_rgba(251,191,36,0.24)] transition-all hover:border-amber-300 active:scale-95"
         >
-          <Gamepad2 className="h-5 w-5 text-amber-300 group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-extrabold text-white">Jugar</span>
+          <Gamepad2 className="h-5 w-5 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-black text-white">Jugar</span>
         </Link>
 
         <button
           type="button"
           onClick={openNotificationsModal}
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-amber-400/50 active:scale-95"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-400/45 bg-gradient-to-b from-[#13325C] to-[#081633] p-3 text-center shadow-[0_0_14px_rgba(16,185,129,0.16)] transition-all hover:border-emerald-300 active:scale-95"
         >
-          <Bell className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-extrabold text-slate-200">Avisos</span>
+          <Bell className="h-5 w-5 text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.5)] group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-black text-slate-100">Avisos</span>
         </button>
 
         <Link
           to="/panel/movimientos"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-amber-400/50 active:scale-95"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-sky-400/40 bg-gradient-to-b from-[#13325C] to-[#081633] p-3 text-center shadow-[0_0_14px_rgba(56,189,248,0.14)] transition-all hover:border-amber-400/60 active:scale-95"
         >
-          <History className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-extrabold text-slate-200">Historial</span>
+          <History className="h-5 w-5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.45)] group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-black text-slate-100">Historial</span>
         </Link>
 
         <a
           href={supportUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-500/35 bg-[#0A162D]/90 p-3 text-center transition-all hover:border-emerald-400/50 active:scale-95"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-sky-400/40 bg-gradient-to-b from-[#13325C] to-[#081633] p-3 text-center shadow-[0_0_14px_rgba(56,189,248,0.14)] transition-all hover:border-emerald-400/60 active:scale-95"
         >
-          <Headphones className="h-5 w-5 text-sky-400 group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-extrabold text-slate-200">Soporte</span>
+          <Headphones className="h-5 w-5 text-sky-300 drop-shadow-[0_0_8px_rgba(56,189,248,0.5)] group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-black text-slate-100">Soporte</span>
         </a>
       </div>
 
-      {/* 3. Tarjeta de Mesa Compartida con esfera 3D brillante CSS puro */}
+      {/* 3. Tarjeta de Mesa Compartida con esfera 3D gigante + mini-esferas flotantes */}
       <section
         aria-label="Estado actual de la mesa y acceso para apostar"
-        className="relative overflow-hidden rounded-3xl border border-amber-400/50 bg-gradient-to-br from-[#0F2342]/95 via-[#09172E]/95 to-[#061022]/95 p-4 sm:p-5 shadow-[0_0_26px_rgba(251,191,36,0.16)]"
+        className="casino-card-gold relative overflow-hidden p-4 sm:p-5"
       >
-        <div className="flex items-center gap-4">
-          {/* Esfera 3D animada CSS puro (0 KB extra) */}
-          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+        <div
+          className="pointer-events-none absolute -left-8 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-amber-400/20 blur-2xl"
+          aria-hidden="true"
+        />
+        <div className="relative flex items-center gap-4">
+          {/* Esfera 3D principal + mini esferas decorativas CSS puro */}
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
             <div
-              className="absolute inset-0 rounded-full bg-amber-400/25 blur-xl animate-pulse-glow"
+              className="absolute inset-0 rounded-full bg-amber-400/35 blur-xl animate-pulse-glow"
               aria-hidden="true"
             />
-            <div className="sphere-3d-gold animate-float-3d flex h-16 w-16 items-center justify-center rounded-full border border-amber-200/80">
-              <span className="text-xl font-black text-[#1A0D02] tabular-nums drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
+            <span
+              className="sphere-3d-mini absolute -left-1 top-1 h-4 w-4 rounded-full animate-float-3d"
+              aria-hidden="true"
+            />
+            <span
+              className="sphere-3d-mini absolute bottom-1 right-0 h-5 w-5 rounded-full animate-float-3d"
+              style={{ animationDelay: '1.2s' }}
+              aria-hidden="true"
+            />
+            <div className="sphere-3d-gold flex h-20 w-20 items-center justify-center rounded-full border-2 border-yellow-100/90">
+              <span className="text-xl font-black text-[#1A0D02] tabular-nums drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
                 1-100
               </span>
             </div>
@@ -1113,7 +1122,7 @@ export const PlayerMovementsTab: React.FC = () => {
               <article
                 key={m.id}
                 data-testid={`player-movement-${m.id}`}
-                className={`rounded-2xl border bg-[#0A162D]/95 p-4 backdrop-blur-md transition-transform duration-150 hover:scale-[1.005] flex items-start justify-between gap-3 ${meta.cardBorderClass}`}
+                className={`rounded-2xl border bg-gradient-to-br from-[#112D5E]/92 via-[#0A1D42]/95 to-[#06122B]/98 p-4 backdrop-blur-md transition-transform duration-150 hover:scale-[1.01] flex items-start justify-between gap-3 ${meta.cardBorderClass}`}
               >
                 {/* Izquierda: Icono, Concepto, Fecha y Referencia */}
                 <div className="flex min-w-0 items-start gap-3">
@@ -1194,7 +1203,7 @@ export const PlayerProfileTab: React.FC = () => {
       aria-label="Perfil del jugador"
       className="casino-card-gold p-5 space-y-4"
     >
-      {/* 1. Nombre y estado de cuenta arriba */}
+      {/* 1. Nombre y estado de cuenta arriba con barra decorativa de la Imagen 1 */}
       <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-4">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
@@ -1203,11 +1212,24 @@ export const PlayerProfileTab: React.FC = () => {
           <h1 className="text-2xl font-black text-white mt-0.5">
             {user.displayName}
           </h1>
-          <p className="text-xs font-medium text-slate-400 break-all">
+          {/* Cuadritos luminosos decorativos estilo Imagen 1 */}
+          <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((dot) => (
+              <span
+                key={dot}
+                className={`h-2 w-2 rounded-[2px] ${
+                  dot < 3
+                    ? 'bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.8)]'
+                    : 'bg-sky-400/40'
+                }`}
+              />
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs font-medium text-slate-400 break-all">
             {user.email}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/60 bg-emerald-500/15 px-3 py-1 text-xs font-black text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/80 bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.3)]">
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           {user.status}
         </span>

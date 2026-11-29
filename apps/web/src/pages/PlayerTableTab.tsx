@@ -911,10 +911,10 @@ export const PlayerTableTab: React.FC = () => {
                     type="button"
                     onClick={() => setActiveRangeIndex(idx)}
                     className={`min-h-[44px] rounded-xl border px-1 py-1.5 text-xs font-black tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${isRangeActive
-                      ? 'border-emerald-300 bg-gradient-to-b from-emerald-400/30 to-emerald-600/20 text-white shadow-[0_0_16px_rgba(16,185,129,0.45)]'
+                      ? 'border-emerald-300 bg-gradient-to-b from-emerald-400/40 via-emerald-500/25 to-teal-700/30 text-white shadow-[0_0_20px_rgba(16,185,129,0.55)] scale-[1.03]'
                       : containsSelected
-                        ? 'border-amber-400/70 bg-amber-400/15 text-amber-300'
-                        : 'border-slate-500/35 bg-[#071226]/90 text-slate-300 hover:border-amber-400/45 hover:text-white'
+                        ? 'border-amber-400/80 bg-gradient-to-b from-amber-400/25 to-[#0D2147] text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.25)]'
+                        : 'border-sky-400/30 bg-gradient-to-b from-[#132C59] to-[#081736] text-slate-200 hover:border-amber-400/60 hover:text-white'
                       }`}
                   >
                     {range.label}
@@ -939,9 +939,9 @@ export const PlayerTableTab: React.FC = () => {
                   onClick={() => setSelectedNumber(num)}
                   aria-pressed={isSelected}
                   data-testid={`num-btn-${num}`}
-                  className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-xl border text-sm font-black tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 ${isSelected
-                    ? 'border-amber-200 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 text-[#050C1B] shadow-[0_0_20px_rgba(251,191,36,0.55)] scale-[1.03]'
-                    : 'border-slate-500/35 bg-[#071226]/95 text-white hover:border-amber-400/60 hover:bg-[#0D1E3A]'
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border text-sm font-black tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-95 ${isSelected
+                    ? 'btn-shimmer border-yellow-200 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-500 text-[#050C1B] shadow-[0_0_24px_rgba(251,191,36,0.65)] scale-[1.05]'
+                    : 'border-sky-400/30 border-b-2 border-b-black/60 bg-gradient-to-b from-[#143061] to-[#09193A] text-white shadow-[0_3px_10px_rgba(0,0,0,0.45)] hover:border-amber-400/70 hover:from-[#1B3E7A] hover:to-[#0C214A]'
                     }`}
                 >
                   <span className="flex items-center gap-0.5 leading-none">

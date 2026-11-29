@@ -972,7 +972,7 @@ export const AdminPanelPage: React.FC = () => {
 
   if (accessDenied || user?.role === 'JUGADOR') {
     return (
-      <div className="min-h-dvh bg-ivory text-petrol flex items-center justify-center px-4 py-8">
+      <div className="min-h-dvh text-slate-100 flex items-center justify-center px-4 py-8">
         <main className="w-full max-w-md rounded-2xl border border-rose-400/50 bg-[#0A162D]/95 p-6 text-center shadow-card space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/40 bg-rose-500/15 text-rose-400">
             <Lock className="h-6 w-6" aria-hidden="true" />
@@ -1068,7 +1068,7 @@ export const AdminPanelPage: React.FC = () => {
     visibleTabs.find((t) => t.key === activeTab) || visibleTabs[0];
 
   return (
-    <div className="min-h-dvh bg-ivory text-petrol flex flex-col">
+    <div className="min-h-dvh text-slate-100 flex flex-col">
       {/* Encabezado móvil compacto: 1 sola fila limpia con símbolo "b", sección activa y botón de Menú */}
       <header className="sticky top-0 z-30 border-b border-ivory-border bg-[#050C1B]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5">

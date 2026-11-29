@@ -10,6 +10,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { AmbientCasinoBackground } from './components/AmbientCasinoBackground';
 import { LandingPage } from './pages/LandingPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { LoginPage } from './pages/LoginPage';
@@ -23,12 +24,12 @@ import { PlayerTableTab } from './pages/PlayerTableTab';
 import { AdminPanelPage } from './pages/AdminPanelPage';
 
 const FullScreenLoader: React.FC = () => (
-  <div className="min-h-dvh bg-ivory text-petrol flex flex-col items-center justify-center gap-3 px-4">
+  <div className="min-h-dvh text-white flex flex-col items-center justify-center gap-3 px-4">
     <Loader2
-      className="h-8 w-8 animate-spin text-forest"
+      className="h-9 w-9 animate-spin text-amber-400"
       aria-hidden="true"
     />
-    <p className="text-sm font-bold text-petrol-muted">
+    <p className="text-sm font-extrabold text-amber-300">
       Cargando Bolita Online...
     </p>
   </div>
@@ -66,6 +67,7 @@ const GuestOnlyRoute: React.FC<{ children: React.ReactNode }> = ({
 export const App: React.FC = () => {
   return (
     <AuthProvider>
+      <AmbientCasinoBackground />
       <BrowserRouter>
         <DemoModeBanner />
         <OfflineBanner />

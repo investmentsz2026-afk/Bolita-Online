@@ -66,7 +66,7 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-dvh bg-ivory text-petrol flex flex-col">
+    <div className="min-h-dvh text-slate-100 flex flex-col">
       {/* Encabezado compacto con el logo oficial adjunto */}
       <header className="border-b border-amber-400/20 bg-[#050C1B]/90 backdrop-blur-lg">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5">

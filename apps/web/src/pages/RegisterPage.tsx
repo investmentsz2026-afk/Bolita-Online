@@ -88,7 +88,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-ivory text-petrol flex flex-col justify-between px-4 py-5">
+    <div className="min-h-dvh text-slate-100 flex flex-col justify-between px-4 py-5">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-4 flex items-center justify-between">
           <Link

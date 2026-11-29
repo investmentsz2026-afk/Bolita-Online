@@ -10,7 +10,6 @@ import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DemoModeBanner } from './components/DemoModeBanner';
-import { AmbientCasinoBackground } from './components/AmbientCasinoBackground';
 import { LandingPage } from './pages/LandingPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { LoginPage } from './pages/LoginPage';
@@ -67,7 +66,6 @@ const GuestOnlyRoute: React.FC<{ children: React.ReactNode }> = ({
 export const App: React.FC = () => {
   return (
     <AuthProvider>
-      <AmbientCasinoBackground />
       <BrowserRouter>
         <DemoModeBanner />
         <OfflineBanner />

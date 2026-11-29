@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
 import { BrandLogo } from '../components/BrandLogo';
+import { AnimatedBackdrop } from '../components/AnimatedBackdrop';
 import { RouletteIllustration } from '../components/RouletteIllustration';
 import { Button } from '../components/ui/Button';
 
@@ -66,7 +67,9 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-dvh text-slate-100 flex flex-col">
+    <div className="relative min-h-dvh text-slate-100 flex flex-col">
+      <AnimatedBackdrop />
+      <div className="relative z-10 flex min-h-dvh flex-col">
       {/* Encabezado compacto con el logo oficial adjunto */}
       <header className="border-b border-amber-400/20 bg-[#050C1B]/90 backdrop-blur-lg">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5">
@@ -303,6 +306,7 @@ export const LandingPage: React.FC = () => {
           </a>
         </div>
       </footer>
+      </div>
     </div>
   );
 };

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ApiError, apiRequest, UserProfile } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { AnimatedBackdrop } from '../components/AnimatedBackdrop';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 
@@ -88,7 +89,9 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh text-slate-100 flex flex-col justify-between px-4 py-5">
+    <div className="relative min-h-dvh text-slate-100 flex flex-col justify-between px-4 py-5">
+      <AnimatedBackdrop />
+      <div className="relative z-10 flex flex-1 flex-col justify-between">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-4 flex items-center justify-between">
           <Link
@@ -265,6 +268,7 @@ export const RegisterPage: React.FC = () => {
       <p className="mt-4 text-center text-[11px] font-medium text-petrol-soft">
         El registro público crea exclusivamente cuentas de jugador.
       </p>
+      </div>
     </div>
   );
 };

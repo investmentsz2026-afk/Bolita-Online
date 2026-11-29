@@ -28,6 +28,8 @@ enum MovementType {
   CORRECCION_RESTA
   APUESTA
   PREMIO
+  TRANSFERENCIA_ENVIADA
+  TRANSFERENCIA_RECIBIDA
 }
 
 enum MovementStatus {
@@ -76,6 +78,9 @@ model User {
   reservedWithdrawals WithdrawalRequest[] @relation("ReservedByWithdrawals")
   resolvedWithdrawals WithdrawalRequest[] @relation("ResolvedByWithdrawals")
   tickets             Ticket[]
+  sentTransfers       CoinTransfer[]      @relation("SentTransfers")
+  receivedTransfers   CoinTransfer[]      @relation("ReceivedTransfers")
+  notifications       Notification[]
 
   @@index([publicId])
   @@index([role, createdAt])
@@ -223,5 +228,38 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
+}
+
+model CoinTransfer {
+  id             String   @id @default(uuid()) @db.Uuid
+  senderId       String   @map("sender_id") @db.Uuid
+  sender         User     @relation("SentTransfers", fields: [senderId], references: [id], onDelete: Restrict)
+  recipientId    String   @map("recipient_id") @db.Uuid
+  recipient      User     @relation("ReceivedTransfers", fields: [recipientId], references: [id], onDelete: Restrict)
+  amount         Int
+  message        String?  @db.VarChar(200)
+  idempotencyKey String?  @unique @map("idempotency_key") @db.VarChar(120)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([createdAt])
+  @@map("coin_transfers")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(50)
+  title     String   @db.VarChar(120)
+  message   String   @db.VarChar(500)
+  amount    Int?
+  read      Boolean  @default(false)
+  linkUrl   String?  @map("link_url") @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, read, createdAt])
+  @@map("notifications")
 }
 

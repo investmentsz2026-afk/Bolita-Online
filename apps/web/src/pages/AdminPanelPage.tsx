@@ -18,6 +18,7 @@ import {
   Menu,
   RefreshCw,
   Search,
+  Send,
   Shield,
   ShieldCheck,
   Sliders,
@@ -33,9 +34,11 @@ import {
   AdminPlayersResponse,
   AdminRoundReconciliationDetailResponse,
   AdminRoundSummaryResponse,
+  AdminTransfersResponse,
   ApiError,
   apiRequest,
   CashierLookupResponse,
+  getAdminTransfers,
   PendingWithdrawalSummary,
   StaffAccessResponse,
   StaffMemberItem,
@@ -68,6 +71,7 @@ type AdminTabKey =
   | 'RONDA'
   | 'RETIROS'
   | 'HISTORIAL'
+  | 'TRANSFERENCIAS'
   | 'DIRECTORIO'
   | 'PERSONAL';
 
@@ -194,6 +198,15 @@ export const AdminPanelPage: React.FC = () => {
     Record<string, string>
   >({});
 
+  // --- Estado de TRANSFERENCIAS P2P ENTRE JUGADORES ---
+  const [transfersData, setTransfersData] =
+    useState<AdminTransfersResponse | null>(null);
+  const [isLoadingTransfers, setIsLoadingTransfers] = useState<boolean>(false);
+  const [transfersPage, setTransfersPage] = useState<number>(1);
+  const [transfersSearchInput, setTransfersSearchInput] = useState<string>('');
+  const [transfersAppliedSearch, setTransfersAppliedSearch] =
+    useState<string>('');
+
   const loadStaffAccess = useCallback(async () => {
     setIsLoadingAccess(true);
     setGlobalError(null);
@@ -269,6 +282,25 @@ export const AdminPanelPage: React.FC = () => {
       setIsLoadingMovements(false);
     }
   }, []);
+
+  const loadAdminTransfers = useCallback(
+    async (targetPage: number, search: string) => {
+      setIsLoadingTransfers(true);
+      try {
+        const data = await getAdminTransfers({
+          page: targetPage,
+          pageSize: 20,
+          search: search.trim() || undefined,
+        });
+        setTransfersData(data);
+      } catch (err: any) {
+        toast.error(err?.message || 'Error al cargar transferencias.');
+      } finally {
+        setIsLoadingTransfers(false);
+      }
+    },
+    [],
+  );
 
   const loadDirectory = useCallback(
     async (targetPage: number, publicIdFilter: string) => {
@@ -447,6 +479,8 @@ export const AdminPanelPage: React.FC = () => {
     if (activeTab === 'RONDA') loadRoundSummary(selectedRoundCodeFilter);
     if (activeTab === 'RETIROS') loadWithdrawals();
     if (activeTab === 'HISTORIAL') loadMovements(movementsFilterId);
+    if (activeTab === 'TRANSFERENCIAS')
+      loadAdminTransfers(transfersPage, transfersAppliedSearch);
     if (activeTab === 'DIRECTORIO') loadDirectory(dirPage, dirAppliedSearch);
     if (activeTab === 'PERSONAL') loadStaffMembers();
   }, [
@@ -458,6 +492,9 @@ export const AdminPanelPage: React.FC = () => {
     selectedRoundCodeFilter,
     loadWithdrawals,
     loadMovements,
+    loadAdminTransfers,
+    transfersPage,
+    transfersAppliedSearch,
     loadDirectory,
     loadStaffMembers,
     dirPage,
@@ -1021,6 +1058,7 @@ export const AdminPanelPage: React.FC = () => {
     { key: 'RONDA', label: 'Ronda', icon: CircleDot, adminOnly: true },
     { key: 'RETIROS', label: 'Retiros', icon: Clock, adminOnly: true },
     { key: 'HISTORIAL', label: 'Historial', icon: History },
+    { key: 'TRANSFERENCIAS', label: 'Transferencias', icon: Send },
     { key: 'DIRECTORIO', label: 'Jugadores', icon: Users, adminOnly: true },
     { key: 'PERSONAL', label: 'Personal', icon: Shield, adminOnly: true },
   ];
@@ -3411,6 +3449,234 @@ export const AdminPanelPage: React.FC = () => {
                       </div>
                     </article>
                   ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ==================== SECCIÓN: TRANSFERENCIAS ENTRE JUGADORES (P2P) ==================== */}
+          {activeTab === 'TRANSFERENCIAS' && (
+            <section
+              aria-label="Auditoría de transferencias entre jugadores"
+              className="rounded-2xl border border-ivory-border bg-white p-4 sm:p-5 shadow-card space-y-4"
+            >
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h1 className="text-base font-extrabold text-petrol flex items-center gap-2">
+                    <Send className="h-4 w-4 text-forest" />
+                    Historial de Transferencias P2P
+                  </h1>
+                  <p className="text-xs font-medium text-petrol-muted">
+                    Auditoría de envíos de monedas entre jugadores: emisor, receptor, monto, fecha y mensaje.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    loadAdminTransfers(transfersPage, transfersAppliedSearch)
+                  }
+                  disabled={isLoadingTransfers}
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 text-forest ${isLoadingTransfers ? 'animate-spin' : ''}`}
+                  />
+                  <span>Actualizar</span>
+                </Button>
+              </div>
+
+              {/* 3 Métricas clave globales */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-mint-border bg-mint/50 p-3.5">
+                  <span className="block text-[11px] font-black uppercase tracking-wider text-forest">
+                    Transferido Hoy
+                  </span>
+                  <span className="mt-1 block text-2xl font-black text-petrol tabular-nums">
+                    {transfersData?.metrics.todayTransferredCoins ?? 0}{' '}
+                    <span className="text-xs font-bold text-petrol-muted">monedas</span>
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-gold-edge/60 bg-gold-light/50 p-3.5">
+                  <span className="block text-[11px] font-black uppercase tracking-wider text-amber-900">
+                    Total Acumulado
+                  </span>
+                  <span className="mt-1 block text-2xl font-black text-petrol tabular-nums">
+                    {transfersData?.metrics.totalTransferredCoins ?? 0}{' '}
+                    <span className="text-xs font-bold text-petrol-muted">monedas</span>
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-ivory-border bg-ivory p-3.5">
+                  <span className="block text-[11px] font-black uppercase tracking-wider text-petrol-muted">
+                    Total Operaciones
+                  </span>
+                  <span className="mt-1 block text-2xl font-black text-forest tabular-nums">
+                    {transfersData?.metrics.totalCount ?? 0}{' '}
+                    <span className="text-xs font-bold text-petrol-muted">envíos</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Buscador por ID de usuario */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setTransfersAppliedSearch(transfersSearchInput.trim().toUpperCase());
+                  setTransfersPage(1);
+                  loadAdminTransfers(1, transfersSearchInput.trim().toUpperCase());
+                }}
+                className="flex flex-wrap gap-2 pt-1"
+              >
+                <div className="flex-1 min-w-[200px]">
+                  <Input
+                    type="text"
+                    placeholder="Filtrar por ID (ej. BL-G293FS)"
+                    value={transfersSearchInput}
+                    onChange={(e) =>
+                      setTransfersSearchInput(e.target.value.toUpperCase())
+                    }
+                    className="h-11 text-xs uppercase font-extrabold"
+                  />
+                </div>
+                <Button type="submit" variant="secondary" size="default">
+                  <Search className="h-4 w-4 mr-1 text-forest" />
+                  <span>Buscar</span>
+                </Button>
+                {transfersAppliedSearch && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="default"
+                    onClick={() => {
+                      setTransfersSearchInput('');
+                      setTransfersAppliedSearch('');
+                      setTransfersPage(1);
+                      loadAdminTransfers(1, '');
+                    }}
+                  >
+                    <span>Limpiar filtro</span>
+                  </Button>
+                )}
+              </form>
+
+              {/* Lista y Tarjetas de transferencias */}
+              {isLoadingTransfers ? (
+                <div className="py-12 text-center text-xs font-bold text-petrol-muted flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="h-6 w-6 animate-spin text-forest" />
+                  <span>Cargando historial de transferencias...</span>
+                </div>
+              ) : !transfersData || transfersData.transfers.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-8 text-center text-xs font-bold text-petrol-muted space-y-1">
+                  <Send className="h-8 w-8 mx-auto text-petrol-muted/40 mb-2" />
+                  <p className="text-sm font-extrabold text-petrol">
+                    {transfersAppliedSearch
+                      ? `No se encontraron transferencias asociadas a "${transfersAppliedSearch}".`
+                      : 'No se han registrado transferencias entre jugadores aún.'}
+                  </p>
+                  <p className="text-xs text-petrol-muted">
+                    Los envíos de monedas que realicen los jugadores aparecerán aquí en tiempo real.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="divide-y divide-ivory-border">
+                    {transfersData.transfers.map((t) => (
+                      <article
+                        key={t.id}
+                        className="py-3.5 first:pt-1 last:pb-1 text-xs space-y-2"
+                      >
+                        {/* Fila principal: Emisor -> Receptor y Monto */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Emisor */}
+                            <div className="flex items-center gap-1.5 rounded-xl border border-ivory-border bg-ivory-warm px-2.5 py-1">
+                              <span className="text-[10px] font-black uppercase text-petrol-muted">De:</span>
+                              <strong className="text-petrol font-black">{t.sender.fullName}</strong>
+                              <span className="font-extrabold text-forest tabular-nums text-[11px]">
+                                ({t.sender.publicId})
+                              </span>
+                            </div>
+
+                            <ChevronRight className="h-4 w-4 text-forest shrink-0" />
+
+                            {/* Receptor */}
+                            <div className="flex items-center gap-1.5 rounded-xl border border-mint-border bg-mint px-2.5 py-1">
+                              <span className="text-[10px] font-black uppercase text-forest">Para:</span>
+                              <strong className="text-petrol font-black">{t.recipient.fullName}</strong>
+                              <span className="font-extrabold text-forest tabular-nums text-[11px]">
+                                ({t.recipient.publicId})
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Monto de monedas */}
+                          <div className="shrink-0 flex items-center gap-1.5 self-end sm:self-auto">
+                            <span className="rounded-full border border-gold-edge bg-gold-light px-3 py-1 text-sm font-black text-petrol tabular-nums">
+                              {t.amount} monedas
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Mensaje adjunto (si lo tiene) */}
+                        {t.message && (
+                          <div className="rounded-xl border border-ivory-border bg-ivory px-3 py-1.5 text-xs text-petrol-muted italic">
+                            Mensaje: <strong className="not-italic text-petrol font-medium">"{t.message}"</strong>
+                          </div>
+                        )}
+
+                        {/* Pie: Fecha/Hora y código de auditoría */}
+                        <div className="flex items-center justify-between text-[11px] font-bold text-petrol-soft">
+                          <span>{formatDateTime(t.createdAt)}</span>
+                          <span className="tabular-nums">ID: {t.id}</span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+
+                  {/* Paginación */}
+                  {transfersData.pagination.totalPages > 1 && (
+                    <div className="flex items-center justify-between border-t border-ivory-border pt-3">
+                      <span className="text-xs font-bold text-petrol-muted">
+                        Página {transfersData.pagination.page} de {transfersData.pagination.totalPages} (
+                        {transfersData.pagination.total} en total)
+                      </span>
+                      <div className="flex gap-1.5">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={transfersPage <= 1 || isLoadingTransfers}
+                          onClick={() => {
+                            const newPage = transfersPage - 1;
+                            setTransfersPage(newPage);
+                            loadAdminTransfers(newPage, transfersAppliedSearch);
+                          }}
+                        >
+                          <ChevronLeft className="h-4 w-4 mr-1" />
+                          <span>Anterior</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={
+                            transfersPage >= transfersData.pagination.totalPages ||
+                            isLoadingTransfers
+                          }
+                          onClick={() => {
+                            const newPage = transfersPage + 1;
+                            setTransfersPage(newPage);
+                            loadAdminTransfers(newPage, transfersAppliedSearch);
+                          }}
+                        >
+                          <span>Siguiente</span>
+                          <ChevronRight className="h-4 w-4 ml-1" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

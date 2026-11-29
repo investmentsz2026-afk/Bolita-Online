@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Ban,
+  Bell,
   CheckCircle2,
   CircleDot,
   Clock,
@@ -21,6 +22,7 @@ import {
   LogOut,
   MessageCircle,
   RefreshCw,
+  Send,
   Shield,
   Sliders,
   Ticket,
@@ -35,6 +37,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   apiRequest,
+  getNotifications,
+  NotificationItem,
   PlayerMovementItem,
   PlayerTicketItem,
   PublicRoundInfo,
@@ -47,6 +51,8 @@ import {
   CoinActionType,
   WhatsAppCoinsModal,
 } from '../components/WhatsAppCoinsModal';
+import { SendCoinsModal } from '../components/SendCoinsModal';
+import { NotificationsModal } from '../components/NotificationsModal';
 import { LiveRouletteSpinModal } from '../components/LiveRouletteSpinModal';
 import {
   BetResultNoticeData,
@@ -64,6 +70,13 @@ export const PlayerLayout: React.FC = () => {
   const [modalAction, setModalAction] = useState<CoinActionType>('RECARGAR');
   const [isCoinsBouncing, setIsCoinsBouncing] = useState(false);
 
+  // Transferencias de monedas P2P y Notificaciones
+  const [sendCoinsModalOpen, setSendCoinsModalOpen] = useState(false);
+  const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState<boolean>(false);
+
   // Estado GLOBAL del sorteo, tickets y modales con máxima prioridad en toda la app
   const [tableState, setTableState] = useState<PublicTableStatusResponse | null>(null);
   const [serverOffsetMs, setServerOffsetMs] = useState<number>(0);
@@ -75,6 +88,20 @@ export const PlayerLayout: React.FC = () => {
   const [verifierOpen, setVerifierOpen] = useState<boolean>(false);
   const [verifierTarget, setVerifierTarget] = useState<RoundVerificationTarget | null>(null);
   const lastSeenRevealedRef = useRef<string | null>(null);
+
+  const loadNotifications = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      setIsLoadingNotifications(true);
+      const res = await getNotifications();
+      setNotifications(res.notifications || []);
+      setUnreadNotificationsCount(res.unreadCount || 0);
+    } catch {
+      // Ignora errores temporales
+    } finally {
+      setIsLoadingNotifications(false);
+    }
+  }, [user?.id]);
 
   const loadTableStatus = useCallback(async () => {
     try {
@@ -153,7 +180,10 @@ export const PlayerLayout: React.FC = () => {
   useEffect(() => {
     loadTableStatus();
     loadMyTickets();
-  }, [loadTableStatus, loadMyTickets]);
+    loadNotifications();
+    const notifInterval = setInterval(loadNotifications, 25000);
+    return () => clearInterval(notifInterval);
+  }, [loadTableStatus, loadMyTickets, loadNotifications]);
 
   // Si se emite un ticket en cualquier pestaña, sincronizar inmediatamente
   useEffect(() => {
@@ -379,11 +409,31 @@ export const PlayerLayout: React.FC = () => {
               </span>
             </button>
 
+            {/* Botón moderno de campana de notificaciones para celular y escritorio */}
+            <button
+              id="header-notifications-btn"
+              type="button"
+              onClick={() => setNotificationsModalOpen(true)}
+              title={`Notificaciones · ${unreadNotificationsCount} sin leer`}
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ivory-border bg-white text-petrol-muted hover:border-mint-border hover:bg-mint/40 hover:text-forest transition-all cursor-pointer shadow-xs active:scale-95"
+              aria-label={`Notificaciones (${unreadNotificationsCount} no leídas)`}
+            >
+              <Bell className="h-4.5 w-4.5 text-petrol" aria-hidden="true" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow-xs animate-pulse">
+                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                </span>
+              )}
+            </button>
+
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => refreshSession()}
+              onClick={() => {
+                refreshSession();
+                loadNotifications();
+              }}
               disabled={isRefreshing}
               aria-label="Actualizar saldo y movimientos"
             >
@@ -408,7 +458,13 @@ export const PlayerLayout: React.FC = () => {
 
       {/* Contenido de cada pestaña */}
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-4">
-        <Outlet context={{ openCoinsModal }} />
+        <Outlet
+          context={{
+            openCoinsModal,
+            openSendCoinsModal: () => setSendCoinsModalOpen(true),
+            openNotificationsModal: () => setNotificationsModalOpen(true),
+          }}
+        />
       </main>
 
       {/* Navegación inferior fija en móvil para Inicio, Mesa, Movimientos y Perfil respetando safe-area */}
@@ -446,6 +502,31 @@ export const PlayerLayout: React.FC = () => {
         actionType={modalAction}
         publicId={user.publicId}
         availableBalance={user.balance}
+      />
+
+      {/* Modal de Enviar Monedas a otros participantes */}
+      <SendCoinsModal
+        open={sendCoinsModalOpen}
+        onOpenChange={setSendCoinsModalOpen}
+        senderPublicId={user.publicId}
+        senderBalance={user.balance}
+        onTransferSuccess={() => {
+          refreshSession();
+          loadNotifications();
+        }}
+      />
+
+      {/* Modal y Bandeja de Notificaciones */}
+      <NotificationsModal
+        open={notificationsModalOpen}
+        onOpenChange={setNotificationsModalOpen}
+        notifications={notifications}
+        unreadCount={unreadNotificationsCount}
+        isLoading={isLoadingNotifications}
+        onRefreshNotifications={() => {
+          loadNotifications();
+          refreshSession();
+        }}
       />
 
       {/* Modal GLOBAL de Ruleta en Vivo: se muestra en Inicio, Mesa, Movimientos o Perfil */}
@@ -490,11 +571,13 @@ export const PlayerLayout: React.FC = () => {
 
 interface OutletContextType {
   openCoinsModal: (action: CoinActionType) => void;
+  openSendCoinsModal: () => void;
+  openNotificationsModal: () => void;
 }
 
 /**
  * Metadatos visuales de cada movimiento: diferencia recarga, reserva, retiro pagado,
- * cancelación y corrección mediante texto, icono y color.
+ * cancelación, transferencias enviadas/recibidas y corrección mediante texto, icono y color.
  */
 function getMovementVisualMeta(m: PlayerMovementItem): {
   typeLabel: string;
@@ -505,6 +588,28 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
   iconBgClass: string;
   IconComp: React.FC<{ className?: string }>;
 } {
+  if (m.type === 'TRANSFERENCIA_ENVIADA') {
+    return {
+      typeLabel: 'Envío de monedas',
+      statusLabel: 'Enviado',
+      signPrefix: '-',
+      amountColor: 'text-amber-800',
+      badgeClass: 'border-gold-edge/40 bg-gold-light text-petrol',
+      iconBgClass: 'bg-gold-light text-petrol border-gold-edge/40',
+      IconComp: Send,
+    };
+  }
+  if (m.type === 'TRANSFERENCIA_RECIBIDA') {
+    return {
+      typeLabel: 'Monedas recibidas',
+      statusLabel: 'Acreditado',
+      signPrefix: '+',
+      amountColor: 'text-forest',
+      badgeClass: 'border-mint-border bg-mint text-forest',
+      iconBgClass: 'bg-mint text-forest border-mint-border',
+      IconComp: Coins,
+    };
+  }
   if (m.type === 'RECARGA') {
     return {
       typeLabel: 'Recarga acreditada',
@@ -601,7 +706,7 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
 
 export const PlayerHomeTab: React.FC = () => {
   const { user, movements, tableStatusLabel, activeRound } = useAuth();
-  const { openCoinsModal } = useOutletContext<OutletContextType>();
+  const { openCoinsModal, openSendCoinsModal } = useOutletContext<OutletContextType>();
 
   if (!user) return null;
 
@@ -667,14 +772,15 @@ export const PlayerHomeTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Dos acciones principales visibles: Recargar y Retirar */}
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
+        {/* Tres acciones principales visibles: Recargar, Enviar y Retirar */}
+        <div className="grid grid-cols-3 gap-2 pt-1">
           <Button
             type="button"
             variant="default"
             size="default"
             onClick={() => openCoinsModal('RECARGAR')}
             data-testid="btn-open-recharge"
+            className="px-2"
           >
             <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
             <span>Recargar</span>
@@ -684,8 +790,21 @@ export const PlayerHomeTab: React.FC = () => {
             type="button"
             variant="secondary"
             size="default"
+            onClick={openSendCoinsModal}
+            data-testid="btn-open-send-coins"
+            className="px-2 border-gold-edge/70 bg-gold-light hover:bg-gold text-petrol font-black"
+          >
+            <Send className="h-4 w-4 text-gold-dark" aria-hidden="true" />
+            <span>Enviar</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
             onClick={() => openCoinsModal('RETIRAR')}
             data-testid="btn-open-withdraw"
+            className="px-2"
           >
             <ArrowUpRight className="h-4 w-4 text-forest" aria-hidden="true" />
             <span>Retirar</span>
@@ -944,6 +1063,7 @@ export const PlayerMovementsTab: React.FC = () => {
  */
 export const PlayerProfileTab: React.FC = () => {
   const { user, logout } = useAuth();
+  const { openSendCoinsModal, openNotificationsModal, openCoinsModal } = useOutletContext<OutletContextType>();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -1022,7 +1142,37 @@ export const PlayerProfileTab: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Metadatos compactos y acciones */}
+      {/* 4. Acciones rápidas de billetera y notificaciones */}
+      <div className="py-4 space-y-2.5">
+        <span className="block text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+          Operaciones rápidas
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            onClick={openSendCoinsModal}
+            className="justify-start border-gold-edge/60 bg-gold-light/60 hover:bg-gold-light text-petrol font-bold"
+          >
+            <Send className="h-4 w-4 mr-2 text-gold-dark" />
+            <span>Enviar monedas a otro jugador</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            onClick={openNotificationsModal}
+            className="justify-start border-mint-border bg-mint/50 hover:bg-mint text-forest font-bold"
+          >
+            <Bell className="h-4 w-4 mr-2 text-forest" />
+            <span>Ver mis notificaciones</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* 5. Metadatos compactos y acciones */}
       <div className="pt-4 space-y-3">
         <div className="flex items-center justify-between text-xs font-medium text-petrol-muted">
           <span>Miembro desde</span>

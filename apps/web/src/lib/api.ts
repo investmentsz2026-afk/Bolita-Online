@@ -10,7 +10,9 @@ export type MovementType =
   | 'CORRECCION_SUMA'
   | 'CORRECCION_RESTA'
   | 'APUESTA'
-  | 'PREMIO';
+  | 'PREMIO'
+  | 'TRANSFERENCIA_ENVIADA'
+  | 'TRANSFERENCIA_RECIBIDA';
 export type MovementStatus = 'CONFIRMADO' | 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
 export type WithdrawalStatus = 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
 export type RoundStatus =
@@ -516,4 +518,162 @@ export async function apiRequest<T>(
   }
 
   return data as T;
+}
+
+// ==========================================
+// P2P Transfers & Notifications Interfaces & API
+// ==========================================
+
+export type NotificationType =
+  | 'TRANSFER_RECEIVED'
+  | 'TRANSFER_SENT'
+  | 'RECHARGE_APPROVED'
+  | 'WITHDRAWAL_PAID'
+  | 'PRIZE_WON'
+  | 'SYSTEM';
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  amount: number | null;
+  read: boolean;
+  linkUrl: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  unreadCount: number;
+  notifications: NotificationItem[];
+}
+
+export interface SearchRecipientResponse {
+  found: boolean;
+  recipient?: {
+    id: string;
+    publicId: string;
+    username: string;
+    displayName: string;
+  };
+  message?: string;
+}
+
+export interface SendTransferInput {
+  recipientPublicId: string;
+  amount: number;
+  message?: string;
+  idempotencyKey?: string;
+}
+
+export interface SendTransferResponse {
+  success: boolean;
+  message: string;
+  transfer: {
+    id: string;
+    amount: number;
+    message: string | null;
+    createdAt: string;
+    recipient: {
+      publicId: string;
+      displayName: string;
+    };
+    newSenderAvailableCoins: number;
+  };
+}
+
+export interface CoinTransferHistoryItem {
+  id: string;
+  amount: number;
+  message: string | null;
+  createdAt: string;
+  otherParty: {
+    id: string;
+    publicId: string;
+    displayName: string;
+    username: string;
+  };
+}
+
+export interface MyTransfersResponse {
+  sent: CoinTransferHistoryItem[];
+  received: CoinTransferHistoryItem[];
+}
+
+export interface AdminCoinTransferItem {
+  id: string;
+  amount: number;
+  message: string | null;
+  createdAt: string;
+  sender: {
+    id: string;
+    publicId: string;
+    username: string;
+    fullName: string;
+  };
+  recipient: {
+    id: string;
+    publicId: string;
+    username: string;
+    fullName: string;
+  };
+}
+
+export interface AdminTransfersResponse {
+  transfers: AdminCoinTransferItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  };
+  metrics: {
+    totalCount: number;
+    totalTransferredCoins: number;
+    todayTransferredCoins: number;
+  };
+}
+
+export async function searchTransferRecipient(publicId: string): Promise<SearchRecipientResponse> {
+  return apiRequest<SearchRecipientResponse>(`/transfers/search-recipient?publicId=${encodeURIComponent(publicId)}`);
+}
+
+export async function sendCoinTransfer(input: SendTransferInput): Promise<SendTransferResponse> {
+  return apiRequest<SendTransferResponse>('/transfers/send', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getMyTransfers(): Promise<MyTransfersResponse> {
+  return apiRequest<MyTransfersResponse>('/transfers/my-history');
+}
+
+export async function getNotifications(): Promise<NotificationsResponse> {
+  return apiRequest<NotificationsResponse>('/notifications');
+}
+
+export async function markAllNotificationsRead(): Promise<{ success: boolean; markedCount: number }> {
+  return apiRequest<{ success: boolean; markedCount: number }>('/notifications/read-all', {
+    method: 'POST',
+  });
+}
+
+export async function markNotificationRead(id: string): Promise<{ success: boolean }> {
+  return apiRequest<{ success: boolean }>(`/notifications/${id}/read`, {
+    method: 'PATCH',
+  });
+}
+
+export async function getAdminTransfers(params?: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}): Promise<AdminTransfersResponse> {
+  const query = new URLSearchParams();
+  if (params?.page) query.set('page', String(params.page));
+  if (params?.pageSize) query.set('pageSize', String(params.pageSize));
+  if (params?.search) query.set('search', params.search);
+  const qStr = query.toString();
+  return apiRequest<AdminTransfersResponse>(`/admin/transfers${qStr ? `?${qStr}` : ''}`);
 }

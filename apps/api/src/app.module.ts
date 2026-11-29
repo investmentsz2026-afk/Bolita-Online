@@ -5,6 +5,7 @@ import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TableModule } from './table/table.module';
+import { TransfersModule } from './transfers/transfers.module';
 
 @Injectable()
 export class SessionAwareThrottlerGuard extends ThrottlerGuard {
@@ -30,6 +31,7 @@ export class SessionAwareThrottlerGuard extends ThrottlerGuard {
     AuthModule,
     TableModule,
     AdminModule,
+    TransfersModule,
   ],
   providers: [
     {

@@ -337,8 +337,8 @@ export const PlayerLayout: React.FC = () => {
 
   return (
     <div className="min-h-dvh text-slate-100 flex flex-col pb-24 md:pb-8">
-      {/* Encabezado de lujo oscuro con logo, píldora de monedas dorada, campana y actualizar */}
-      <header className="sticky top-0 z-30 border-b border-amber-400/20 bg-[#050C1B]/90 backdrop-blur-lg shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+      {/* Encabezado de lujo con logo, píldora de monedas dorada, campana y actualizar */}
+      <header className="sticky top-0 z-30 border-b border-amber-300/35 bg-[#071B46]/80 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.55)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 py-2.5">
           <Link
             to="/panel"
@@ -470,10 +470,10 @@ export const PlayerLayout: React.FC = () => {
         />
       </main>
 
-      {/* Navegación inferior fija en móvil con estética oscura luminosa */}
+      {/* Navegación inferior fija en móvil con estética zafiro luminosa */}
       <nav
         aria-label="Navegación inferior del jugador"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-amber-400/25 bg-[#050C1B]/95 pb-safe backdrop-blur-lg shadow-[0_-8px_30px_rgba(0,0,0,0.75)] md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-amber-300/40 bg-[#071B46]/85 pb-safe backdrop-blur-xl shadow-[0_-8px_30px_rgba(0,0,0,0.65)] md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 pt-1.5">
           {navItems.map((item) => {
@@ -738,10 +738,10 @@ export const PlayerHomeTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* 1. Tarjeta principal de saldo estilo Casino Nocturno con borde esmeralda/dorado */}
+      {/* 1. Tarjeta principal de saldo estilo Casino Zafiro-Esmeralda Vivo */}
       <section
         aria-label="Tu saldo y acciones principales"
-        className="relative overflow-hidden rounded-3xl border border-emerald-400/50 bg-gradient-to-br from-[#0B2336]/95 via-[#09162B]/95 to-[#071124]/95 p-5 shadow-[0_12px_32px_rgba(16,185,129,0.18)] space-y-4"
+        className="casino-card-emerald relative overflow-hidden p-5 space-y-4"
       >
         {/* Brillo sutil de esquina CSS puro */}
         <div
@@ -1248,25 +1248,25 @@ export const PlayerProfileTab: React.FC = () => {
         <CopyPlayerIdButton publicId={user.publicId} size="sm" label="Copiar ID" />
       </div>
 
-      {/* 3. Disponible y Reservado para retiro en tarjetas oscuras luminosas */}
+      {/* 3. Disponible y Reservado para retiro en tarjetas azul zafiro vivo luminosas */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-slate-500/35 bg-[#081327]/95 p-3.5 shadow-inner">
-          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
-            <Coins className="h-4 w-4 text-amber-400" />
+        <div className="rounded-2xl border border-sky-300/45 bg-gradient-to-br from-[#133A82]/85 to-[#092052]/90 p-3.5 shadow-[inset_0_1px_1px_rgba(186,230,253,0.35),0_0_18px_rgba(37,99,235,0.25)]">
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
+            <Coins className="h-4 w-4 text-amber-300" />
             Disponible
           </span>
           <span
             data-testid="profile-available-balance"
-            className="mt-1 block text-2xl font-black text-amber-400 tabular-nums"
+            className="mt-1 block text-2xl font-black text-amber-300 tabular-nums drop-shadow-[0_0_10px_rgba(251,191,36,0.35)]"
           >
             {user.balance}
           </span>
           <span className="text-xs font-extrabold text-white">monedas</span>
         </div>
 
-        <div className="rounded-2xl border border-slate-500/35 bg-[#081327]/95 p-3.5 shadow-inner">
-          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
-            <Lock className="h-4 w-4 text-amber-400" />
+        <div className="rounded-2xl border border-sky-300/45 bg-gradient-to-br from-[#133A82]/85 to-[#092052]/90 p-3.5 shadow-[inset_0_1px_1px_rgba(186,230,253,0.35),0_0_18px_rgba(37,99,235,0.25)]">
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
+            <Lock className="h-4 w-4 text-amber-300" />
             Reservado retiro
           </span>
           <span
@@ -1275,7 +1275,7 @@ export const PlayerProfileTab: React.FC = () => {
           >
             {user.reservedBalance ?? 0}
           </span>
-          <span className="text-xs font-extrabold text-slate-300">monedas</span>
+          <span className="text-xs font-extrabold text-sky-100">monedas</span>
         </div>
       </div>
 

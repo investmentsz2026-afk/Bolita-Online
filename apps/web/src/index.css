@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    background-color: #030816;
+    background-color: #05163B;
     color: #F8FAFC;
     font-family: 'Manrope', system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" 1, "cv05" 1;
@@ -14,9 +14,15 @@
 
   body {
     min-height: 100dvh;
-    background-color: #030816;
+    background-color: transparent;
     color: #F8FAFC;
     overflow-x: hidden;
+  }
+
+  #root {
+    position: relative;
+    z-index: 10;
+    min-height: 100dvh;
   }
 
   input,
@@ -26,31 +32,84 @@
   }
 }
 
-/* Animaciones GPU-only para el fondo vivo de colores degradados en movimiento */
-@keyframes auroraDrift1 {
-  0%, 100% {
-    transform: translate3d(-8%, -6%, 0) scale(1);
+/* Degradado líquido vivo del fondo que cambia y se mueve continuamente */
+@keyframes vividGradientFlow {
+  0% {
+    background-position: 0% 50%;
   }
   50% {
-    transform: translate3d(12%, 10%, 0) scale(1.15);
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-vivid-gradient {
+  background: linear-gradient(
+    -45deg,
+    #041336,
+    #0C2E7A,
+    #063D6E,
+    #0A2463,
+    #103783,
+    #05295E
+  );
+  background-size: 350% 350%;
+  animation: vividGradientFlow 11s ease-in-out infinite;
+}
+
+@keyframes auroraDrift1 {
+  0%, 100% {
+    transform: translate3d(-10%, -8%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18%, 14%, 0) scale(1.22);
   }
 }
 
 @keyframes auroraDrift2 {
   0%, 100% {
-    transform: translate3d(10%, 8%, 0) scale(1.08);
+    transform: translate3d(12%, 10%, 0) scale(1.12);
   }
   50% {
-    transform: translate3d(-14%, -10%, 0) scale(0.95);
+    transform: translate3d(-18%, -12%, 0) scale(0.92);
   }
 }
 
 @keyframes auroraDrift3 {
   0%, 100% {
-    transform: translate3d(0%, 12%, 0) rotate(0deg) scale(1);
+    transform: translate3d(-6%, 12%, 0) rotate(0deg) scale(1);
   }
   50% {
-    transform: translate3d(8%, -12%, 0) rotate(8deg) scale(1.12);
+    transform: translate3d(14%, -14%, 0) rotate(10deg) scale(1.18);
+  }
+}
+
+@keyframes ribbonWave {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(-2%, -14px, 0) scaleY(1.06);
+  }
+}
+
+@keyframes floatCoin1 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(-12deg);
+  }
+  50% {
+    transform: translate3d(8px, -16px, 0) rotate(8deg);
+  }
+}
+
+@keyframes floatCoin2 {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(14deg);
+  }
+  50% {
+    transform: translate3d(-10px, 14px, 0) rotate(-6deg);
   }
 }
 
@@ -73,45 +132,76 @@
 }
 
 .animate-aurora-1 {
-  animation: auroraDrift1 14s ease-in-out infinite;
+  animation: auroraDrift1 10s ease-in-out infinite;
   will-change: transform;
 }
 
 .animate-aurora-2 {
-  animation: auroraDrift2 18s ease-in-out infinite;
+  animation: auroraDrift2 13s ease-in-out infinite;
   will-change: transform;
 }
 
 .animate-aurora-3 {
-  animation: auroraDrift3 22s ease-in-out infinite;
+  animation: auroraDrift3 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ribbon-wave {
+  animation: ribbonWave 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-coin-1 {
+  animation: floatCoin1 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-coin-2 {
+  animation: floatCoin2 7.5s ease-in-out infinite;
   will-change: transform;
 }
 
 @layer components {
   .casino-card {
-    @apply rounded-2xl border border-sky-400/30 backdrop-blur-md;
-    background: linear-gradient(155deg, rgba(16, 42, 92, 0.88) 0%, rgba(7, 19, 44, 0.94) 60%, rgba(4, 12, 30, 0.97) 100%);
+    @apply rounded-2xl border border-sky-300/45 backdrop-blur-md;
+    background: linear-gradient(
+      145deg,
+      rgba(17, 56, 128, 0.78) 0%,
+      rgba(10, 34, 84, 0.82) 55%,
+      rgba(6, 22, 58, 0.88) 100%
+    );
     box-shadow:
-      0 10px 30px -6px rgba(0, 0, 0, 0.65),
-      inset 0 1px 0 rgba(125, 211, 252, 0.2);
+      0 0 22px rgba(56, 189, 248, 0.2),
+      0 10px 28px -6px rgba(0, 0, 0, 0.6),
+      inset 0 1px 1px rgba(186, 230, 253, 0.35);
   }
 
   .casino-card-gold {
-    @apply rounded-3xl border border-amber-400/70 backdrop-blur-md;
-    background: linear-gradient(150deg, rgba(20, 52, 108, 0.92) 0%, rgba(9, 25, 58, 0.95) 55%, rgba(6, 16, 40, 0.98) 100%);
+    @apply rounded-3xl border-[1.5px] border-amber-300/85 backdrop-blur-md;
+    background: linear-gradient(
+      145deg,
+      rgba(22, 66, 145, 0.80) 0%,
+      rgba(11, 38, 94, 0.84) 52%,
+      rgba(7, 24, 64, 0.90) 100%
+    );
     box-shadow:
-      0 0 26px rgba(251, 191, 36, 0.24),
-      0 12px 32px -6px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(253, 224, 71, 0.35);
+      0 0 28px rgba(251, 191, 36, 0.36),
+      0 12px 32px -6px rgba(0, 0, 0, 0.65),
+      inset 0 1px 2px rgba(254, 240, 138, 0.45);
   }
 
   .casino-card-emerald {
-    @apply rounded-3xl border border-emerald-400/70 backdrop-blur-md;
-    background: linear-gradient(150deg, rgba(12, 56, 74, 0.92) 0%, rgba(7, 29, 54, 0.95) 58%, rgba(5, 16, 38, 0.98) 100%);
+    @apply rounded-3xl border-[1.5px] border-emerald-300/85 backdrop-blur-md;
+    background: linear-gradient(
+      145deg,
+      rgba(14, 78, 108, 0.80) 0%,
+      rgba(10, 44, 96, 0.84) 55%,
+      rgba(6, 24, 62, 0.90) 100%
+    );
     box-shadow:
-      0 0 26px rgba(16, 185, 129, 0.24),
-      0 12px 32px -6px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(110, 231, 183, 0.32);
+      0 0 28px rgba(0, 245, 160, 0.34),
+      0 12px 32px -6px rgba(0, 0, 0, 0.65),
+      inset 0 1px 2px rgba(167, 243, 208, 0.45);
   }
 
   .btn-shimmer {
@@ -126,26 +216,26 @@
     left: 0;
     width: 45%;
     height: 100%;
-    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
-    animation: sheenSweep 3.8s ease-in-out infinite;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+    animation: sheenSweep 3.4s ease-in-out infinite;
     pointer-events: none;
   }
 
   .btn-gold-3d {
-    @apply btn-shimmer bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-500 text-[#050C1B] font-black border border-yellow-200 border-b-[3px] border-b-amber-700 shadow-[0_0_22px_rgba(251,191,36,0.45)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+    @apply btn-shimmer bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-500 text-[#050C1B] font-black border border-yellow-100 border-b-[3px] border-b-amber-700 shadow-[0_0_24px_rgba(251,191,36,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
   }
 
   .btn-emerald-3d {
-    @apply btn-shimmer bg-gradient-to-b from-emerald-300 via-emerald-500 to-teal-600 text-[#031A14] font-black border border-emerald-200 border-b-[3px] border-b-emerald-800 shadow-[0_0_20px_rgba(16,185,129,0.42)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
+    @apply btn-shimmer bg-gradient-to-b from-emerald-300 via-emerald-400 to-teal-500 text-[#021812] font-black border border-emerald-100 border-b-[3px] border-b-emerald-800 shadow-[0_0_24px_rgba(0,245,160,0.48)] transition-all duration-150 hover:brightness-105 active:translate-y-[1.5px] active:border-b-[1.5px];
   }
 
   .sphere-3d-gold {
-    background: radial-gradient(circle at 30% 26%, #FFFFFF 0%, #FEF08A 16%, #FBBF24 46%, #D97706 78%, #78350F 100%);
+    background: radial-gradient(circle at 30% 26%, #FFFFFF 0%, #FEF08A 18%, #FBBF24 46%, #D97706 78%, #78350F 100%);
     box-shadow:
       inset -5px -8px 14px rgba(120, 53, 15, 0.8),
-      inset 4px 4px 10px rgba(255, 255, 255, 0.78),
-      0 0 32px rgba(251, 191, 36, 0.72),
-      0 0 60px rgba(245, 158, 11, 0.35);
+      inset 4px 4px 10px rgba(255, 255, 255, 0.85),
+      0 0 34px rgba(251, 191, 36, 0.8),
+      0 0 65px rgba(245, 158, 11, 0.42);
     animation: orbFloat 4.2s ease-in-out infinite;
   }
 
@@ -153,7 +243,7 @@
     background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #FDE047 28%, #D97706 78%, #78350F 100%);
     box-shadow:
       inset -2px -3px 6px rgba(120, 53, 15, 0.8),
-      0 0 12px rgba(251, 191, 36, 0.65);
+      0 0 14px rgba(251, 191, 36, 0.75);
   }
 }
 

@@ -2,7 +2,7 @@ import * as crypto from 'crypto';
 import { loadWorkspaceEnv } from './config/env';
 
 export const COMMITMENT_FORMAT_VERSION = 'BOLITA-SHA256-V1';
-export const DEFAULT_PAYOUT_MULTIPLIER = 70;
+export const DEFAULT_PAYOUT_MULTIPLIER = 80;
 export const STANDARD_ROUND_DURATION_MS = 60 * 60 * 1000; // 1 hora exacta (60 minutos)
 
 /**

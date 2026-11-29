@@ -100,7 +100,7 @@ export const LiveRouletteSpinModal: React.FC<LiveRouletteSpinModalProps> = ({
                 <span>¡Acertaste al #{round.revealedWinningNumber}!</span>
               </span>
               <p className="text-[11px] font-bold text-petrol-muted">
-                Has ganado {winningTicket?.creditedPayout ?? 700} monedas.
+                Has ganado {winningTicket?.creditedPayout ?? 800} monedas.
               </p>
             </div>
           ) : roundTickets.length > 0 ? (

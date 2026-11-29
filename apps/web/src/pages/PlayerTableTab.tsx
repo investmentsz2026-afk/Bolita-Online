@@ -280,7 +280,7 @@ export const PlayerTableTab: React.FC = () => {
   };
 
   const activeRound = tableState?.activeRound ?? null;
-  const multiplier = activeRound?.payoutMultiplier ?? 70;
+  const multiplier = activeRound?.payoutMultiplier ?? 80;
 
   const parsedBetAmount =
     betAmountInput.trim() && /^\d+$/.test(betAmountInput.trim())

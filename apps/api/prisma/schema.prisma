@@ -171,7 +171,7 @@ model Round {
   encryptedPayload      String      @map("encrypted_payload") @db.Text
   encryptionIv          String      @map("encryption_iv") @db.VarChar(64)
   encryptionTag         String      @map("encryption_tag") @db.VarChar(64)
-  payoutMultiplier      Int         @default(70) @map("payout_multiplier")
+  payoutMultiplier      Int         @default(80) @map("payout_multiplier")
   openedAt              DateTime    @map("opened_at")
   closesAt              DateTime    @map("closes_at")
   closedAt              DateTime?   @map("closed_at")
@@ -203,7 +203,7 @@ model Ticket {
   player          User         @relation(fields: [playerId], references: [id], onDelete: Restrict)
   chosenNumber    Int          @map("chosen_number")
   amount          Int
-  multiplier      Int          @default(70)
+  multiplier      Int          @default(80)
   possiblePayout  Int          @map("possible_payout")
   status          TicketStatus @default(PENDIENTE)
   creditedPayout  Int          @default(0) @map("credited_payout")

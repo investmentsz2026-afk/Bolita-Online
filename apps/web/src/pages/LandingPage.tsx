@@ -62,7 +62,7 @@ export const LandingPage: React.FC = () => {
       stepNumber: '3',
       title: 'Elige tu número en la ronda activa',
       description:
-        'Participa del 1 al 100 cuando abra la mesa y consulta el resultado cada hora.',
+        'Participa del 1 al 100 cuando abra la mesa. Cada 1 hora se revela el número ganador.',
     },
   ];
 
@@ -132,7 +132,7 @@ export const LandingPage: React.FC = () => {
                 Elige tu número del 1 al 100
               </h1>
               <p className="text-sm font-semibold leading-snug text-petrol-muted sm:text-base">
-                Cada hora se revela un ganador para toda la mesa.
+                Cada 1 hora se revela el número ganador
               </p>
             </div>
 
@@ -210,8 +210,7 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
             <span className="text-xs font-bold text-forest">
-              Elige un número del 1 al 100. Cada hora se revela un ganador para
-              toda la mesa.
+              Elige un número del 1 al 100. Cada 1 hora se revela el número ganador.
             </span>
           </div>
 

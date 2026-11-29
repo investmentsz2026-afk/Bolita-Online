@@ -101,13 +101,13 @@ export const BetResultNoticeModal: React.FC<BetResultNoticeModalProps> = ({
             {data.isWinner ? (
               /* GANADOR */
               <div className="space-y-3">
-                <div className="rounded-2xl border-2 border-gold-edge/60 bg-gradient-to-b from-gold-light/60 to-white p-4 text-center space-y-1.5 shadow-sm">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-petrol-muted">
+                <div className="rounded-2xl border-2 border-[#FFC83D]/65 bg-gradient-to-b from-[#FFC83D]/18 to-[#061535] p-4 text-center space-y-1.5 shadow-sm">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">
                     Premio Ganado (80 por 1)
                   </span>
-                  <div className="text-4xl font-black text-forest tabular-nums tracking-tight">
+                  <div className="text-4xl font-black text-[#16E69A] tabular-nums tracking-tight">
                     +{data.totalWon}{' '}
-                    <span className="text-base font-extrabold text-petrol">
+                    <span className="text-base font-extrabold text-white">
                       monedas
                     </span>
                   </div>

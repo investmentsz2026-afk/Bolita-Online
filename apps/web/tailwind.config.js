@@ -11,9 +11,9 @@ export default {
         },
         petrol: {
           DEFAULT: '#F8FAFC',
-          muted: '#94A3B8',
-          soft: '#64748B',
-          deep: '#040A17',
+          muted: '#CBD5E1',
+          soft: '#94A3B8',
+          deep: '#030B1B',
         },
         forest: {
           DEFAULT: '#10B981',

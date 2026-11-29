@@ -111,7 +111,7 @@ export const LoginPage: React.FC = () => {
           {serverError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs font-semibold text-rose-900"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-400/60 bg-rose-500/20 p-3.5 text-xs font-semibold text-rose-200"
             >
               <AlertCircle
                 className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
@@ -149,7 +149,7 @@ export const LoginPage: React.FC = () => {
                 <p
                   id="login-email-error"
                   role="alert"
-                  className="mt-1 text-xs font-bold text-rose-700"
+                  className="mt-1 text-xs font-bold text-rose-300"
                 >
                   {errors.email.message}
                 </p>
@@ -179,7 +179,7 @@ export const LoginPage: React.FC = () => {
                 <p
                   id="login-password-error"
                   role="alert"
-                  className="mt-1 text-xs font-bold text-rose-700"
+                  className="mt-1 text-xs font-bold text-rose-300"
                 >
                   {errors.password.message}
                 </p>

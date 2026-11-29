@@ -158,13 +158,13 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
     <section
       aria-label={`Resultado oficial de la Ronda ${round.publicCode}`}
       data-testid="live-roulette-card"
-      className="rounded-3xl border-2 border-gold-edge/60 bg-gradient-to-b from-gold-light/55 via-white to-white p-4 shadow-card space-y-3.5"
+      className="casino-card-gold p-4 space-y-3.5"
     >
       {/* Encabezado que distingue claramente la ronda terminada de la ronda abierta */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ivory-border pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
-          <span className="inline-flex items-center gap-1 rounded-full border border-gold-edge/40 bg-gold-light px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-petrol-deep">
-            <Sparkles className="h-3 w-3 text-gold-dark" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC83D]/60 bg-[#FFC83D]/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#FFC83D]">
+            <Sparkles className="h-3 w-3 text-[#FFC83D]" aria-hidden="true" />
             <span>
               {isSpinning
                 ? 'Apuestas cerradas · Ruleta en giro'
@@ -173,7 +173,7 @@ export const LiveRouletteWheel: React.FC<LiveRouletteWheelProps> = ({
           </span>
           <h2
             data-testid="roulette-round-code"
-            className="mt-1 text-base font-extrabold text-petrol tabular-nums"
+            className="mt-1 text-base font-extrabold text-white tabular-nums"
           >
             Ronda {round.publicCode}
           </h2>

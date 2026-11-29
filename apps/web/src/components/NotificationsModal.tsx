@@ -69,38 +69,38 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     switch (type) {
       case 'TRANSFER_RECEIVED':
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-100 text-emerald-800">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#16E69A]/60 bg-[#16E69A]/15 text-[#16E69A]">
             <Coins className="h-5 w-5" />
           </div>
         );
       case 'TRANSFER_SENT':
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold-edge bg-gold-light text-petrol">
-            <Send className="h-5 w-5 text-gold-dark" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFC83D]/60 bg-[#FFC83D]/15 text-[#FFC83D]">
+            <Send className="h-5 w-5" />
           </div>
         );
       case 'RECHARGE_APPROVED':
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-mint-border bg-mint text-forest">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#16E69A]/60 bg-[#16E69A]/15 text-[#16E69A]">
             <ArrowDownLeft className="h-5 w-5" />
           </div>
         );
       case 'WITHDRAWAL_PAID':
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300 bg-sky-100 text-sky-800">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-400/60 bg-sky-500/20 text-sky-300">
             <CheckCircle2 className="h-5 w-5" />
           </div>
         );
       case 'PRIZE_WON':
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-100 text-amber-800">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFC83D]/65 bg-[#FFC83D]/20 text-[#FFC83D]">
             <Trophy className="h-5 w-5" />
           </div>
         );
       case 'SYSTEM':
       default:
         return (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ivory-border bg-ivory-warm text-petrol-muted">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-500/45 bg-[#081A3D] text-slate-200">
             <Bell className="h-5 w-5" />
           </div>
         );

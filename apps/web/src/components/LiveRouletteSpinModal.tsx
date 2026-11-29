@@ -60,20 +60,20 @@ export const LiveRouletteSpinModal: React.FC<LiveRouletteSpinModalProps> = ({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         data-testid="live-roulette-spin-modal"
-        className="max-w-md p-4 sm:p-5 border-2 border-gold shadow-2xl bg-gradient-to-b from-white via-ivory to-white text-petrol overflow-hidden"
+        className="max-w-md p-4 sm:p-5 border-2 border-[#FFC83D]/75 shadow-[0_0_40px_rgba(0,0,0,0.85)] bg-gradient-to-b from-[#0C2558] via-[#07183B] to-[#040E24] text-white overflow-hidden"
       >
         {/* Cabecera del Sorteo en Vivo */}
         <div className="text-center space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-black text-red-700 animate-pulse">
-            <span className="h-2 w-2 rounded-full bg-red-600 animate-ping" />
-            <span>🔴 EN VIVO · SORTEO OFICIAL</span>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/60 bg-rose-500/20 px-3 py-1 text-xs font-black text-rose-200">
+            <span className="h-2 w-2 rounded-full bg-rose-400 animate-ping" />
+            <span>EN VIVO · SORTEO OFICIAL</span>
           </div>
 
-          <DialogTitle className="text-lg font-black text-petrol">
+          <DialogTitle className="text-lg font-black text-white pr-0">
             Ronda {round.publicCode}
           </DialogTitle>
 
-          <DialogDescription className="text-xs font-medium text-petrol-muted">
+          <DialogDescription className="text-xs font-medium text-slate-200">
             El número ganador fue sellado con SHA-256 antes de abrir apuestas. La
             ruleta revela el resultado en vivo.
           </DialogDescription>

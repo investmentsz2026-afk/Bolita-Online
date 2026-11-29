@@ -111,10 +111,11 @@ export const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <Toaster
+          theme="dark"
           position="top-center"
           toastOptions={{
             className:
-              '!bg-white !text-petrol !border !border-ivory-border !shadow-lg !font-sans',
+              '!bg-[#081A3D] !text-white !border !border-[#FFC83D]/60 !shadow-[0_10px_28px_rgba(0,0,0,0.75)] !font-sans',
           }}
         />
       </BrowserRouter>

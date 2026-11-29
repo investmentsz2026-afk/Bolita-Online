@@ -27,10 +27,10 @@ export const OfflineBanner: React.FC = () => {
     <div
       role="alert"
       aria-live="assertive"
-      className="sticky top-0 z-50 w-full border-b border-amber-300 bg-amber-50 px-4 py-2 text-amber-950 shadow-sm"
+      className="sticky top-0 z-50 w-full border-b border-[#FFC83D]/55 bg-[#1B1406] px-4 py-2 text-[#FFF5CC] shadow-sm"
     >
       <div className="mx-auto flex max-w-5xl items-center gap-2 text-xs font-bold">
-        <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+        <WifiOff className="h-4 w-4 shrink-0 text-[#FFC83D]" aria-hidden="true" />
         <span>
           Sin conexión a internet. Revisa tu red para actualizar tu saldo o
           iniciar sesión.

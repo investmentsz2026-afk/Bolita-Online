@@ -367,18 +367,18 @@ export const PlayerLayout: React.FC = () => {
       <AnimatedBackdrop />
 
       {/* Encabezado de lujo con logo, píldora de monedas dorada, campana y actualizar */}
-      <header className="sticky top-0 z-30 border-b border-[#FFC83D]/35 bg-[#04112B]/85 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.58)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 py-2.5">
+      <header className="sticky top-0 z-30 border-b border-[#FFC83D]/35 bg-[#04112B]/90 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.58)]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 sm:px-4 py-2.5">
           <Link
             to="/panel"
-            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D]"
+            className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D]"
           >
             <BrandLogo variant="symbol" size="md" />
-            <div className="min-w-0">
-              <span className="block truncate text-sm font-black leading-tight text-white">
+            <div className="shrink-0">
+              <span className="block whitespace-nowrap text-sm font-black leading-tight text-white">
                 Bolita <span className="text-[#FFC83D]">Online</span>
               </span>
-              <span className="block truncate text-[11px] font-extrabold text-[#16E69A] tabular-nums">
+              <span className="block whitespace-nowrap text-[11px] font-extrabold text-[#16E69A] tabular-nums">
                 {user.publicId}
               </span>
             </div>
@@ -387,7 +387,7 @@ export const PlayerLayout: React.FC = () => {
           {/* Navegación superior visible en escritorio */}
           <nav
             aria-label="Navegación principal en escritorio"
-            className="hidden md:flex items-center gap-1.5"
+            className="hidden md:flex items-center gap-1"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -397,13 +397,13 @@ export const PlayerLayout: React.FC = () => {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D] ${isActive
-                      ? 'bg-gradient-to-b from-[#FFC83D]/20 to-[#FFC83D]/10 text-[#FFC83D] border border-[#FFC83D]/55 shadow-[0_0_16px_rgba(255,200,61,0.22)]'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    `inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs lg:text-sm font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC83D] ${isActive
+                      ? 'bg-[#FFC83D]/15 text-[#FFC83D] border border-[#FFC83D]/60 shadow-[0_0_14px_rgba(255,200,61,0.2)]'
+                      : 'text-slate-200 hover:bg-white/10 hover:text-white'
                     }`
                   }
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </NavLink>
               );
@@ -873,31 +873,33 @@ export const PlayerHomeTab: React.FC = () => {
       </section>
 
       {/* 2. Accesos rápidos: Jugar, Mis tickets (N), Movimientos y Soporte */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
         <Link
           to="/panel/mesa"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FFC83D]/70 bg-gradient-to-b from-[#FFC83D]/22 via-[#0D2B63]/85 to-[#061535]/90 p-2.5 text-center shadow-[0_0_16px_rgba(255,200,61,0.2)] transition-all hover:border-[#FFC83D] active:translate-y-[2px]"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FFC83D]/75 bg-[#0C2558]/95 p-3 text-center shadow-[0_4px_16px_rgba(0,0,0,0.45),0_0_14px_rgba(255,200,61,0.2)] transition-all hover:border-[#FFC83D] hover:bg-[#103273] active:translate-y-[2px]"
         >
           <Gamepad2 className="h-5 w-5 text-[#FFC83D] group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-black text-white leading-tight">Jugar</span>
+          <span className="text-[11px] sm:text-xs font-black text-white leading-tight">
+            Jugar
+          </span>
         </Link>
 
         <Link
           to="/panel/mesa?tab=tickets"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/45 bg-gradient-to-b from-[#0E2B61]/85 to-[#061433]/90 p-2.5 text-center transition-all hover:border-[#FFC83D]/60 active:translate-y-[2px]"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/65 bg-[#091E48]/95 p-3 text-center shadow-[0_4px_16px_rgba(0,0,0,0.45)] transition-all hover:border-[#16E69A]/75 hover:bg-[#0D2A63] active:translate-y-[2px]"
         >
           <Ticket className="h-5 w-5 text-[#16E69A] group-hover:scale-110 transition-transform" />
-          <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-100 leading-tight">
+          <span className="text-[10px] sm:text-xs font-extrabold text-white leading-tight">
             Tickets ({myTicketsCount})
           </span>
         </Link>
 
         <Link
           to="/panel/movimientos"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/45 bg-gradient-to-b from-[#0E2B61]/85 to-[#061433]/90 p-2.5 text-center transition-all hover:border-[#FFC83D]/60 active:translate-y-[2px]"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/65 bg-[#091E48]/95 p-3 text-center shadow-[0_4px_16px_rgba(0,0,0,0.45)] transition-all hover:border-[#FFC83D]/75 hover:bg-[#0D2A63] active:translate-y-[2px]"
         >
           <History className="h-5 w-5 text-[#FFC83D] group-hover:scale-110 transition-transform" />
-          <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-100 leading-tight">
+          <span className="text-[10px] sm:text-xs font-extrabold text-white leading-tight">
             Movimientos
           </span>
         </Link>
@@ -907,10 +909,10 @@ export const PlayerHomeTab: React.FC = () => {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="home-support-link"
-          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/45 bg-gradient-to-b from-[#0E2B61]/85 to-[#061433]/90 p-2.5 text-center transition-all hover:border-[#16E69A]/60 active:translate-y-[2px]"
+          className="group flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#3B69B0]/65 bg-[#091E48]/95 p-3 text-center shadow-[0_4px_16px_rgba(0,0,0,0.45)] transition-all hover:border-[#16E69A]/75 hover:bg-[#0D2A63] active:translate-y-[2px]"
         >
           <Headphones className="h-5 w-5 text-sky-300 group-hover:scale-110 transition-transform" />
-          <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-100 leading-tight">
+          <span className="text-[10px] sm:text-xs font-extrabold text-white leading-tight">
             Soporte
           </span>
         </a>

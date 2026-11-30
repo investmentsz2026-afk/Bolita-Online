@@ -46,7 +46,7 @@ export async function runPhase5Tests(params: {
     },
   });
   await testPrisma.ticket.deleteMany({});
-  await testPrisma.round.deleteMany({});
+  await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
 
   let currentTime = new Date('2026-11-28T22:00:00.000Z');
   clock.setControlledTime(currentTime);
@@ -204,7 +204,7 @@ export async function runPhase5Tests(params: {
     assert.equal(resW.status, 200);
 
     await testPrisma.round.deleteMany({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     tableService.setTestNextRoundForcedWinner(50);
     const openRes = await fetch(`${apiBase}/table/status`);
@@ -427,7 +427,7 @@ export async function runPhase5Tests(params: {
       },
     });
     await testPrisma.ticket.deleteMany({});
-    await testPrisma.round.deleteMany({});
+    await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
     if (createdUserIds.length > 0) {
       await testPrisma.user.deleteMany({
         where: { id: { in: createdUserIds } },

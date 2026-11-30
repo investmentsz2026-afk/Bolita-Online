@@ -36,6 +36,7 @@ import {
   Ticket,
   Trophy,
   User as UserIcon,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -213,7 +214,11 @@ export const PlayerLayout: React.FC = () => {
     loadTableStatus();
     loadMyTickets();
     loadNotifications();
-    const notifInterval = setInterval(loadNotifications, 25000);
+    const notifInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    }, 40_000);
     return () => clearInterval(notifInterval);
   }, [loadTableStatus, loadMyTickets, loadNotifications]);
 
@@ -229,11 +234,13 @@ export const PlayerLayout: React.FC = () => {
     };
   }, [loadMyTickets, loadTableStatus]);
 
-  // Polling suave y actualización al volver el foco a la aplicación
+  // Polling suave exclusivo cuando la pantalla está activa (ahorra batería e internet móvil)
   useEffect(() => {
     const pollInterval = setInterval(() => {
-      loadTableStatus();
-    }, 10_000);
+      if (document.visibilityState === 'visible') {
+        loadTableStatus();
+      }
+    }, 15_000);
 
     const handleFocus = () => {
       if (document.visibilityState === 'visible') {
@@ -242,10 +249,12 @@ export const PlayerLayout: React.FC = () => {
       }
     };
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleFocus);
     document.addEventListener('visibilitychange', handleFocus);
     return () => {
       clearInterval(pollInterval);
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);
     };
   }, [loadTableStatus, loadMyTickets]);
@@ -498,6 +507,7 @@ export const PlayerLayout: React.FC = () => {
             selectedNumber,
             setSelectedNumber,
             myTicketsCount: myTickets.length,
+            tableState,
           }}
         />
       </main>
@@ -617,6 +627,7 @@ export interface PlayerOutletContextType {
   selectedNumber: number;
   setSelectedNumber: (num: number) => void;
   myTicketsCount: number;
+  tableState: PublicTableStatusResponse | null;
 }
 
 /**
@@ -766,9 +777,19 @@ export const PlayerHomeTab: React.FC = () => {
     openSendCoinsModal,
     selectedNumber,
     myTicketsCount,
+    tableState,
   } = useOutletContext<PlayerOutletContextType>();
 
   if (!user) return null;
+
+  const registeredPlayersCount =
+    tableState?.communityStats?.registeredPlayersCount ??
+    tableState?.registeredPlayersCount ??
+    0;
+  const lastRoundPlayersCount =
+    tableState?.communityStats?.lastRoundPlayersCount ??
+    tableState?.lastRoundPlayersCount ??
+    0;
 
   const recentMovements = movements.slice(0, 4);
   const supportUrl = buildWhatsAppUrl(
@@ -935,6 +956,39 @@ export const PlayerHomeTab: React.FC = () => {
               <span>Cierre: {formatDateTime(activeRound.closesAt)}</span>
             </span>
           )}
+        </div>
+
+        {/* Métricas comunitarias: Cuentas creadas y Jugadores en la última ruleta en el mismo espacio */}
+        <div className="grid grid-cols-2 gap-2 sm:gap-3" data-testid="community-stats-row">
+          <div className="flex items-center gap-2 rounded-xl border border-amber-400/35 bg-[#051538]/90 px-2.5 py-2 sm:px-3 shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
+            <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/20 text-[#FFC83D] border border-amber-400/50">
+              <Users className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-200/80 truncate">
+                Cuentas creadas
+              </span>
+              <span className="text-xs sm:text-sm font-black text-[#FFF5CC] tabular-nums">
+                {registeredPlayersCount}{' '}
+                <span className="text-[10px] font-semibold text-slate-300">jugadores</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-[#051538]/90 px-2.5 py-2 sm:px-3 shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
+            <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-400/20 text-[#16E69A] border border-emerald-400/50">
+              <Trophy className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-200/80 truncate">
+                Última ruleta
+              </span>
+              <span className="text-xs sm:text-sm font-black text-[#16E69A] tabular-nums">
+                {lastRoundPlayersCount}{' '}
+                <span className="text-[10px] font-semibold text-slate-300">participantes</span>
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Bolita dorada 3D + Número seleccionado dinámico + botón Jugar ahora */}

@@ -38,6 +38,7 @@ async function getDatabaseIdentity(prisma: PrismaClient): Promise<{
 }
 
 async function runTests() {
+  process.env.NODE_ENV = 'test';
   console.log(
     '=== Verificación Automatizada Fase 1 + Fase 2 en Base de Pruebas Neon (bolita_test) ===',
   );

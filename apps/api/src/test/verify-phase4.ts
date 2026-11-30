@@ -50,7 +50,7 @@ export async function runPhase4Tests(params: {
     },
   });
   await testPrisma.ticket.deleteMany({});
-  await testPrisma.round.deleteMany({});
+  await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
 
   let currentTime = new Date('2026-11-28T18:00:00.000Z');
   clock.setControlledTime(currentTime);
@@ -373,7 +373,7 @@ export async function runPhase4Tests(params: {
     );
     // Forzamos ganador 77 para la ronda actualmente abierta
     const round2Row = await testPrisma.round.findFirst({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     assert.ok(round2Row);
     // Para que la ronda abierta tenga ganador controlado 77, la cerramos/eliminamos sin apuestas y abrimos una nueva con ganador 77
@@ -509,7 +509,7 @@ export async function runPhase4Tests(params: {
       '\n[Fase 4 - Concurrencia Premio vs Caja] Probando acreditación de premio simultánea con recarga en caja sobre el mismo jugador...',
     );
     await testPrisma.round.deleteMany({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     tableService.setTestNextRoundForcedWinner(33);
 
@@ -592,7 +592,7 @@ export async function runPhase4Tests(params: {
 
     // 1. Ronda sin apuestas (0 tickets)
     await testPrisma.round.deleteMany({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     const statusEmptyRes = await fetch(`${apiBase}/table/status`);
     const statusEmpty: any = await statusEmptyRes.json();
@@ -611,7 +611,7 @@ export async function runPhase4Tests(params: {
 
     // 2. Ronda con apuestas pero sin ganadores (ganador 88, apuesta al 12)
     await testPrisma.round.deleteMany({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     tableService.setTestNextRoundForcedWinner(88);
     const statusNoWinRes = await fetch(`${apiBase}/table/status`);
@@ -649,7 +649,7 @@ export async function runPhase4Tests(params: {
 
     // 3. Ronda con huella o texto cifrado alterado antes de revelar -> entra en INCIDENCIA y no acredita premios
     await testPrisma.round.deleteMany({
-      where: { status: RoundStatus.ABIERTA },
+      where: { tableKey: 'MESA_TEST', status: RoundStatus.ABIERTA },
     });
     tableService.setTestNextRoundForcedWinner(42);
     const statusTamperedRes = await fetch(`${apiBase}/table/status`);
@@ -763,7 +763,7 @@ export async function runPhase4Tests(params: {
       },
     });
     await testPrisma.ticket.deleteMany({});
-    await testPrisma.round.deleteMany({});
+    await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
     if (createdUserIds.length > 0) {
       await testPrisma.user.deleteMany({
         where: { id: { in: createdUserIds } },

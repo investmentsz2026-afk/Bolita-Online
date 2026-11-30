@@ -36,7 +36,10 @@ import {
 } from '../round-crypto';
 import { PlaceBetInput } from './table.schemas';
 
-const SHARED_TABLE_KEY = 'MESA_PRINCIPAL';
+export const SHARED_TABLE_KEY = 'MESA_PRINCIPAL';
+export function getSharedTableKey(): string {
+  return process.env.NODE_ENV === 'test' ? 'MESA_TEST' : SHARED_TABLE_KEY;
+}
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const ROULETTE_SPIN_DURATION_MS = 10_000; // 10 segundos de giro en vivo al revelar resultado
 
@@ -136,14 +139,18 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     settledRoundCodes: string[];
   }> | null = null;
 
+  get tableKey(): string {
+    return getSharedTableKey();
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: ServerClockService,
   ) {}
 
   onModuleInit() {
-    // En entornos serverless (Vercel) las funciones se congelan entre peticiones y no usan setInterval
-    if (process.env.VERCEL) {
+    // En entornos serverless (Vercel) o pruebas automatizadas (test) las funciones no usan setInterval en segundo plano
+    if (process.env.VERCEL || process.env.NODE_ENV === 'test') {
       return;
     }
     // En desarrollo / demo ejecuta el ciclo automático cada 5s para cerrar, revelar y liquidar
@@ -1217,13 +1224,17 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     // 1. Transacción con advisory lock para cerrar cualquier ronda ABIERTA cuyo closesAt <= serverNow
     //    y abrir la siguiente ronda de 1 hora si no hay una abierta.
     await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(77100100)`;
+      const advisoryLockId =
+        process.env.NODE_ENV === 'test' ? 77100101 : 77100100;
+      await tx.$executeRawUnsafe(
+        `SELECT pg_advisory_xact_lock(${advisoryLockId})`,
+      );
 
       const nowInTx = this.clock.now();
 
       const openRounds = await tx.round.findMany({
         where: {
-          tableKey: SHARED_TABLE_KEY,
+          tableKey: this.tableKey,
           status: RoundStatus.ABIERTA,
         },
       });
@@ -1246,59 +1257,109 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
       // Si no hay incidencia sin resolver y no hay ronda abierta vigente, abrir la nueva ronda
       const existingIncident = await tx.round.findFirst({
         where: {
-          tableKey: SHARED_TABLE_KEY,
+          tableKey: this.tableKey,
           status: RoundStatus.INCIDENCIA,
         },
       });
 
       if (!activeOpen && !existingIncident) {
-        const publicCode = await this.generateUniqueRoundCode(tx);
-        const forcedWinner = this.testNextRoundForcedWinner ?? undefined;
-        this.testNextRoundForcedWinner = null;
-
-        const secretMaterial = generateRoundSecretMaterial(
-          publicCode,
-          forcedWinner,
+        // Sincronización continua de 24 horas con el reloj de EE.UU.:
+        // Si el servidor estuvo inactivo o en reposo (serverless), retro-genera y liquida
+        // cada hora transcurrida para que el historial nunca tenga huecos ni horas faltantes.
+        const currentHourStart = new Date(nowInTx.getTime());
+        currentHourStart.setUTCMinutes(0, 0, 0);
+        currentHourStart.setUTCMilliseconds(0);
+        const currentHourEnd = new Date(
+          currentHourStart.getTime() + 60 * 60 * 1000,
         );
-        const encrypted = encryptRoundSecretMaterial({
-          roundPublicCode: publicCode,
-          formatVersion: secretMaterial.formatVersion,
-          winningNumber: secretMaterial.winningNumber,
-          secretHex: secretMaterial.secretHex,
+
+        // Buscar la última ronda registrada para encadenar las horas continuas
+        const latestPastRound = await tx.round.findFirst({
+          where: { tableKey: this.tableKey },
+          orderBy: { closesAt: 'desc' },
         });
 
-        const openedAt = nowInTx;
-        // Sincronización estricta con la hora en punto de EE.UU.: la ronda cierra en el minuto :00 exacto
-        const nextHour = new Date(openedAt.getTime());
-        nextHour.setUTCMinutes(0, 0, 0);
-        nextHour.setUTCHours(nextHour.getUTCHours() + 1);
-        const closesAt =
-          nextHour.getTime() - openedAt.getTime() < 3 * 60 * 1000
-            ? new Date(nextHour.getTime() + 60 * 60 * 1000)
-            : nextHour;
+        let startFrom = currentHourStart;
+        if (latestPastRound) {
+          const pastCloses = new Date(latestPastRound.closesAt.getTime());
+          pastCloses.setUTCMinutes(0, 0, 0);
+          pastCloses.setUTCMilliseconds(0);
 
-        await tx.round.create({
-          data: {
+          if (pastCloses.getTime() < currentHourEnd.getTime()) {
+            startFrom = pastCloses;
+          }
+        }
+
+        // Limitar retro-llenado a un máximo de 24 horas para evitar sobrecarga
+        const MAX_BACKFILL_HOURS = 24;
+        let stepStart = new Date(startFrom.getTime());
+        if (stepStart.getTime() > currentHourStart.getTime()) {
+          stepStart = new Date(currentHourStart.getTime());
+        }
+        if (
+          currentHourStart.getTime() - stepStart.getTime() >
+          MAX_BACKFILL_HOURS * 3600 * 1000
+        ) {
+          stepStart = new Date(
+            currentHourStart.getTime() - MAX_BACKFILL_HOURS * 3600 * 1000,
+          );
+        }
+
+        while (stepStart.getTime() < currentHourEnd.getTime()) {
+          const stepEnd = new Date(stepStart.getTime() + 60 * 60 * 1000);
+          const isPast = stepEnd.getTime() <= nowInTx.getTime();
+
+          const publicCode = await this.generateUniqueRoundCode(tx);
+          const forcedWinner = !isPast
+            ? (this.testNextRoundForcedWinner ?? undefined)
+            : undefined;
+          if (!isPast) {
+            this.testNextRoundForcedWinner = null;
+          }
+
+          const secretMaterial = generateRoundSecretMaterial(
             publicCode,
-            tableKey: SHARED_TABLE_KEY,
-            status: RoundStatus.ABIERTA,
-            formatVersion: COMMITMENT_FORMAT_VERSION,
-            commitmentHash: secretMaterial.commitmentHash,
-            encryptedPayload: encrypted.encryptedPayload,
-            encryptionIv: encrypted.encryptionIv,
-            encryptionTag: encrypted.encryptionTag,
-            payoutMultiplier: DEFAULT_PAYOUT_MULTIPLIER,
-            openedAt,
-            closesAt,
-          },
-        });
+            forcedWinner,
+          );
+          const encrypted = encryptRoundSecretMaterial({
+            roundPublicCode: publicCode,
+            formatVersion: secretMaterial.formatVersion,
+            winningNumber: secretMaterial.winningNumber,
+            secretHex: secretMaterial.secretHex,
+          });
+
+          const createdRound = await tx.round.create({
+            data: {
+              publicCode,
+              tableKey: this.tableKey,
+              status: isPast
+                ? RoundStatus.CERRADA_PENDIENTE
+                : RoundStatus.ABIERTA,
+              formatVersion: COMMITMENT_FORMAT_VERSION,
+              commitmentHash: secretMaterial.commitmentHash,
+              encryptedPayload: encrypted.encryptedPayload,
+              encryptionIv: encrypted.encryptionIv,
+              encryptionTag: encrypted.encryptionTag,
+              payoutMultiplier: DEFAULT_PAYOUT_MULTIPLIER,
+              openedAt: stepStart,
+              closesAt: stepEnd,
+              closedAt: isPast ? stepEnd : null,
+            },
+          });
+
+          if (!isPast) {
+            activeOpen = createdRound;
+          }
+
+          stepStart = stepEnd;
+        }
       }
-    });
+    }, { timeout: 30000, maxWait: 10000 });
 
     // 2. Buscar todas las rondas en estado CERRADA_PENDIENTE y revelar/liquidar cada una
     const pendingClosedRounds = await this.prisma.round.findMany({
       where: {
-        tableKey: SHARED_TABLE_KEY,
+        tableKey: this.tableKey,
         status: RoundStatus.CERRADA_PENDIENTE,
       },
       orderBy: { closesAt: 'asc' },
@@ -1314,7 +1375,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     // 3. Consultar el estado resultante actual
     let currentOpen = await this.prisma.round.findFirst({
       where: {
-        tableKey: SHARED_TABLE_KEY,
+        tableKey: this.tableKey,
         status: RoundStatus.ABIERTA,
       },
     });
@@ -1328,7 +1389,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
     const latestSettledOrClosedRound = await this.prisma.round.findFirst({
       where: {
-        tableKey: SHARED_TABLE_KEY,
+        tableKey: this.tableKey,
         status: {
           in: [RoundStatus.LIQUIDADA, RoundStatus.CERRADA_PENDIENTE],
         },
@@ -1338,7 +1399,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
     const incidentRound = await this.prisma.round.findFirst({
       where: {
-        tableKey: SHARED_TABLE_KEY,
+        tableKey: this.tableKey,
         status: RoundStatus.INCIDENCIA,
       },
       orderBy: { createdAt: 'desc' },
@@ -1364,13 +1425,13 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     const [currentOpen, pendingClosedCount] = await Promise.all([
       this.prisma.round.findFirst({
         where: {
-          tableKey: SHARED_TABLE_KEY,
+          tableKey: this.tableKey,
           status: RoundStatus.ABIERTA,
         },
       }),
       this.prisma.round.count({
         where: {
-          tableKey: SHARED_TABLE_KEY,
+          tableKey: this.tableKey,
           status: RoundStatus.CERRADA_PENDIENTE,
         },
       }),
@@ -1384,14 +1445,14 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
       const [latestSettled, incidentRound] = await Promise.all([
         this.prisma.round.findFirst({
           where: {
-            tableKey: SHARED_TABLE_KEY,
+            tableKey: this.tableKey,
             status: RoundStatus.LIQUIDADA,
           },
           orderBy: { createdAt: 'desc' },
         }),
         this.prisma.round.findFirst({
           where: {
-            tableKey: SHARED_TABLE_KEY,
+            tableKey: this.tableKey,
             status: RoundStatus.INCIDENCIA,
           },
           orderBy: { createdAt: 'desc' },
@@ -1471,6 +1532,27 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
+      // Estadísticas comunitarias: cantidad de jugadores con cuenta creada y participantes en la última ruleta
+      let registeredPlayersCount = 0;
+      let lastRoundPlayersCount = 0;
+      try {
+        const [playersCount, lastRoundPlayers] = await Promise.all([
+          this.prisma.user.count({
+            where: { role: UserRole.JUGADOR },
+          }),
+          previousClosedRound
+            ? this.prisma.ticket.groupBy({
+                by: ['playerId'],
+                where: { roundId: previousClosedRound.id },
+              })
+            : Promise.resolve([]),
+        ]);
+        registeredPlayersCount = playersCount;
+        lastRoundPlayersCount = lastRoundPlayers.length;
+      } catch {
+        // Fallback defensivo ante consultas concurrentes
+      }
+
       return {
         hasOpenRound: Boolean(activeRound),
         statusLabel: activeRound
@@ -1479,12 +1561,18 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
             ? 'Incidencia de verificación · Tickets protegidos'
             : 'Apuestas cerradas',
         headline:
-          'Elige un número del 1 al 100. Cada hora se revela un ganador para toda la mesa.',
+          'Elige un número del 1 al 100. Cada 1 hora se revela el número ganador.',
         phase: 4,
         serverTime: serverNow.toISOString(),
         payoutMultiplier:
           activeRound?.payoutMultiplier ?? DEFAULT_PAYOUT_MULTIPLIER,
         saturatedNumbers,
+        communityStats: {
+          registeredPlayersCount,
+          lastRoundPlayersCount,
+        },
+        registeredPlayersCount,
+        lastRoundPlayersCount,
         activeRound: activeRound
           ? {
               ...this.toPublicRoundDto(activeRound),
@@ -1515,10 +1603,16 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
         hasOpenRound: false,
         statusLabel: 'Incidencia técnica · Tickets protegidos',
         headline:
-          'Elige un número del 1 al 100. Cada hora se revela un ganador para toda la mesa.',
+          'Elige un número del 1 al 100. Cada 1 hora se revela el número ganador.',
         phase: 4,
         serverTime: this.clock.now().toISOString(),
         payoutMultiplier: DEFAULT_PAYOUT_MULTIPLIER,
+        communityStats: {
+          registeredPlayersCount: 0,
+          lastRoundPlayersCount: 0,
+        },
+        registeredPlayersCount: 0,
+        lastRoundPlayersCount: 0,
         activeRound: null,
         previousClosedRound: null,
         latestRevealedRound: null,
@@ -1547,7 +1641,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
     const rounds = await this.prisma.round.findMany({
       where: {
-        tableKey: SHARED_TABLE_KEY,
+        tableKey: this.tableKey,
         status: RoundStatus.LIQUIDADA,
         revealedWinningNumber: { not: null },
       },
@@ -2168,13 +2262,13 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
 
     const [recentRounds, incidentRounds] = await Promise.all([
       this.prisma.round.findMany({
-        where: { tableKey: SHARED_TABLE_KEY },
+        where: { tableKey: this.tableKey },
         orderBy: { openedAt: 'desc' },
         take: 15,
       }),
       this.prisma.round.findMany({
         where: {
-          tableKey: SHARED_TABLE_KEY,
+          tableKey: this.tableKey,
           status: RoundStatus.INCIDENCIA,
         },
         orderBy: { createdAt: 'desc' },
@@ -2340,7 +2434,7 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     const [allRounds, allMovements, pendingWithdrawalsAgg, playerCustodyAgg] =
       await Promise.all([
         this.prisma.round.findMany({
-          where: { tableKey: SHARED_TABLE_KEY },
+          where: { tableKey: this.tableKey },
           orderBy: { openedAt: 'desc' },
           take: 100,
           include: {

@@ -1,5 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/table/cron/settle",
+      "schedule": "59 * * * *"
+    },
+    {
+      "path": "/api/table/cron/settle",
+      "schedule": "0 * * * *"
+    }
+  ],
   "services": {
     "api": {
       "root": "apps/api",

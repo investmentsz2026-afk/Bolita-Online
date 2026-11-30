@@ -44,7 +44,7 @@ export async function runPhase6Tests(params: {
     },
   });
   await testPrisma.ticket.deleteMany({});
-  await testPrisma.round.deleteMany({});
+  await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
 
   const suffix = Date.now();
   const adminEmail = `admin.f6.${suffix}@bolita.test`;

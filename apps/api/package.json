@@ -15,7 +15,7 @@
     "prisma:migrate": "tsx src/cli/run-prisma.ts migrate deploy",
     "prisma:migrate:dev": "tsx src/cli/run-prisma.ts migrate dev",
     "create-admin": "tsx src/cli/create-admin.ts",
-    "test": "nest build && node dist/test/verify-phase1.js",
+    "test": "nest build && npx tsc -p tsconfig.json --incremental false && node dist/test/verify-phase1.js",
     "test:load200": "nest build && node dist/cli/load-test-200.js"
   },
   "dependencies": {

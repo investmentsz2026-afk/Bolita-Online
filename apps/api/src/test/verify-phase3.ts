@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import cookieParser from 'cookie-parser';
 import assert from 'node:assert/strict';
 import { ServerClockService } from '../common/server-clock.service';
+import { TableService } from '../table/table.service';
 import {
   computeCommitmentHash,
   decryptAndVerifyRoundSecretMaterial,
@@ -59,13 +60,16 @@ export async function runPhase3Tests(params: {
 
   // Limpiar rondas/tickets previos de bolita_test para una corrida determinista
   await testPrisma.movement.deleteMany({
-    where: { ticketId: { not: null } },
+    where: {
+      OR: [{ ticketId: { not: null } }, { prizeTicketId: { not: null } }],
+    },
   });
   await testPrisma.ticket.deleteMany({});
-  await testPrisma.round.deleteMany({});
+  await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
 
   const baseControlledTime = new Date('2026-11-28T15:00:00.000Z');
   clock.setControlledTime(baseControlledTime);
+  const tableService = app.get(TableService);
 
   const suffix = Date.now();
   const p1Email = `p1.f3.${suffix}@bolita.test`;
@@ -186,6 +190,14 @@ export async function runPhase3Tests(params: {
       'Ambos jugadores deben ver la misma huella SHA-256',
     );
 
+    console.log('ACTIVE ROUND IN PHASE 3:', {
+      publicCode: statusP1.activeRound?.publicCode,
+      openedAt: statusP1.activeRound?.openedAt,
+      closesAt: statusP1.activeRound?.closesAt,
+      durationMs:
+        new Date(statusP1.activeRound?.closesAt).getTime() -
+        new Date(statusP1.activeRound?.openedAt).getTime(),
+    });
     const openDurationMs =
       new Date(statusP1.activeRound.closesAt).getTime() -
       new Date(statusP1.activeRound.openedAt).getTime();
@@ -213,6 +225,9 @@ export async function runPhase3Tests(params: {
         idempotencyKey: `idem-f3-p1-50-${suffix}`,
       }),
     });
+    if (betP1Res.status !== 200) {
+      console.log('betP1Res failed in Phase 3:', betP1Res.status, await betP1Res.clone().json().catch(() => ({})));
+    }
     assert.equal(betP1Res.status, 200);
     const betP1Data: any = await betP1Res.json();
     assertNoSecretFieldsInJson(betP1Data, 'POST /table/bets');
@@ -417,6 +432,14 @@ export async function runPhase3Tests(params: {
       }),
     ]);
 
+    const b1 = await raceBet80.clone().json().catch(() => ({}));
+    const b2 = await raceWithdraw80.clone().json().catch(() => ({}));
+    if (raceBet80.status !== 200 && raceBet80.status !== 400) {
+      console.log('RACE BET FAILED:', raceBet80.status, b1);
+    }
+    if (raceWithdraw80.status !== 200 && raceWithdraw80.status !== 400) {
+      console.log('RACE WITHDRAW FAILED:', raceWithdraw80.status, b2);
+    }
     const statusesD1 = [raceBet80.status, raceWithdraw80.status].sort();
     assert.deepEqual(
       statusesD1,
@@ -627,6 +650,9 @@ export async function runPhase3Tests(params: {
     ]);
     const roll1: any = await roll1Res.json();
     const roll2: any = await roll2Res.json();
+    if (!roll1.activeRound) {
+      console.log('ROLL1 FAILED:', JSON.stringify(roll1, null, 2));
+    }
     assert.equal(
       roll1.activeRound.publicCode,
       roll2.activeRound.publicCode,
@@ -781,7 +807,7 @@ export async function runPhase3Tests(params: {
         ],
       },
     });
-    await testPrisma.round.deleteMany({});
+    await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
     if (createdUserIds.length > 0) {
       await testPrisma.user.deleteMany({
         where: { id: { in: createdUserIds } },

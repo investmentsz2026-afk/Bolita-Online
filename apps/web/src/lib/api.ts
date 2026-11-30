@@ -55,6 +55,12 @@ export interface PublicTableStatusResponse {
   serverTime: string;
   payoutMultiplier: number;
   saturatedNumbers?: number[];
+  communityStats?: {
+    registeredPlayersCount: number;
+    lastRoundPlayersCount: number;
+  };
+  registeredPlayersCount?: number;
+  lastRoundPlayersCount?: number;
   activeRound: PublicRoundInfo | null;
   previousClosedRound: PublicRoundInfo | null;
   latestRevealedRound: PublicRoundInfo | null;
@@ -465,60 +471,100 @@ export function setInMemoryCsrfToken(token: string | null) {
   inMemoryCsrfToken = token;
 }
 
+// Micro-caché en memoria y deduplicación de peticiones GET en vuelo para ahorrar datos móviles
+const inFlightGetRequests = new Map<string, Promise<any>>();
+const getCache = new Map<string, { data: any; expiresAt: number }>();
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  headers.set('Accept', 'application/json');
-  headers.set('X-Requested-With', 'bolita-web');
+  const method = (options.method || 'GET').toUpperCase();
+  const isGet = method === 'GET';
 
-  if (options.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+  // Si es lectura GET y se consultó hace menos de 1200ms, reutilizar sin consumir datos
+  if (isGet) {
+    const cached = getCache.get(endpoint);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data as T;
+    }
+    // Si ya existe una petición idéntica en vuelo, compartir la misma promesa
+    if (inFlightGetRequests.has(endpoint)) {
+      return inFlightGetRequests.get(endpoint) as Promise<T>;
+    }
   }
 
-  if (inMemoryCsrfToken) {
-    headers.set('X-CSRF-Token', inMemoryCsrfToken);
-  }
+  const performFetch = async (isRetry = false): Promise<T> => {
+    const headers = new Headers(options.headers || {});
+    headers.set('Accept', 'application/json');
+    headers.set('X-Requested-With', 'bolita-web');
 
-  let response: Response;
-  try {
-    response = await fetch(`${APP_CONFIG.apiBaseUrl}${endpoint}`, {
-      ...options,
-      headers,
-      credentials: 'include',
-      cache: 'no-store',
+    if (options.body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    if (inMemoryCsrfToken) {
+      headers.set('X-CSRF-Token', inMemoryCsrfToken);
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(`${APP_CONFIG.apiBaseUrl}${endpoint}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+        cache: 'no-store',
+      });
+    } catch {
+      // Si la conexión móvil tuvo un micro-corte en lectura GET, reintentar una vez tras 600ms
+      if (isGet && !isRetry) {
+        await new Promise((r) => setTimeout(r, 600));
+        return performFetch(true);
+      }
+      throw new ApiError(
+        'No se pudo conectar con el servidor. Verifica tu conexión a internet.',
+        0,
+        undefined,
+        'NETWORK_ERROR',
+      );
+    }
+
+    let data: any = null;
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      data = await response.json().catch(() => null);
+    }
+
+    if (!response.ok) {
+      const message =
+        data?.message ||
+        (response.status === 429
+          ? 'Demasiados intentos seguidos. Espera un minuto antes de volver a intentar.'
+          : 'Ocurrió un error al procesar la solicitud.');
+      throw new ApiError(
+        Array.isArray(message) ? message[0] : message,
+        response.status,
+        data?.fieldErrors,
+        data?.code,
+      );
+    }
+
+    if (isGet) {
+      getCache.set(endpoint, { data, expiresAt: Date.now() + 1200 });
+    }
+
+    return data as T;
+  };
+
+  if (isGet) {
+    const promise = performFetch().finally(() => {
+      inFlightGetRequests.delete(endpoint);
     });
-  } catch {
-    throw new ApiError(
-      'No se pudo conectar con el servidor. Verifica tu conexión a internet.',
-      0,
-      undefined,
-      'NETWORK_ERROR',
-    );
+    inFlightGetRequests.set(endpoint, promise);
+    return promise;
   }
 
-  let data: any = null;
-  const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
-    data = await response.json().catch(() => null);
-  }
-
-  if (!response.ok) {
-    const message =
-      data?.message ||
-      (response.status === 429
-        ? 'Demasiados intentos seguidos. Espera un minuto antes de volver a intentar.'
-        : 'Ocurrió un error al procesar la solicitud.');
-    throw new ApiError(
-      Array.isArray(message) ? message[0] : message,
-      response.status,
-      data?.fieldErrors,
-      data?.code,
-    );
-  }
-
-  return data as T;
+  return performFetch();
 }
 
 // ==========================================

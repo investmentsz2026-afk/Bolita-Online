@@ -7,9 +7,12 @@
  *   la instalación PWA limpia y rápida sin exponer datos de cuentas.
  */
 
-const CACHE_NAME = 'bolita-online-shell-v1';
+const CACHE_NAME = 'bolita-online-shell-v2';
 const STATIC_ASSETS = [
+  '/',
+  '/index.html',
   '/manifest.webmanifest',
+  '/brand/logo-official.png',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
   '/icons/icon-192.png',
@@ -60,6 +63,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Recursos estáticos versionados (JS, CSS, imágenes y fuentes): Cache-First instantáneo
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/brand/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.ico')
+  ) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        return fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseToCache);
+            });
+          }
+          return networkResponse;
+        }).catch(() => cachedResponse);
+      }),
+    );
+    return;
+  }
+
   // Para navegaciones SPA (documentos HTML), si la red falla o está offline, retornar /index.html desde caché
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -73,7 +104,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estrategia Network-First para documentos y recursos estáticos públicos
+  // Estrategia Network-First para otros documentos y recursos
   event.respondWith(
     fetch(request).catch(async () => {
       const cached = await caches.match(request);

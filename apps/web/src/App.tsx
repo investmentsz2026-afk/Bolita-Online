@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -10,17 +10,46 @@ import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DemoModeBanner } from './components/DemoModeBanner';
-import { LandingPage } from './pages/LandingPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { LoginPage } from './pages/LoginPage';
-import {
-  PlayerHomeTab,
-  PlayerLayout,
-  PlayerMovementsTab,
-  PlayerProfileTab,
-} from './pages/PlayerDashboardPage';
-import { PlayerTableTab } from './pages/PlayerTableTab';
-import { AdminPanelPage } from './pages/AdminPanelPage';
+
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+);
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const PlayerLayout = lazy(() =>
+  import('./pages/PlayerDashboardPage').then((m) => ({
+    default: m.PlayerLayout,
+  })),
+);
+const PlayerHomeTab = lazy(() =>
+  import('./pages/PlayerDashboardPage').then((m) => ({
+    default: m.PlayerHomeTab,
+  })),
+);
+const PlayerMovementsTab = lazy(() =>
+  import('./pages/PlayerDashboardPage').then((m) => ({
+    default: m.PlayerMovementsTab,
+  })),
+);
+const PlayerProfileTab = lazy(() =>
+  import('./pages/PlayerDashboardPage').then((m) => ({
+    default: m.PlayerProfileTab,
+  })),
+);
+const PlayerTableTab = lazy(() =>
+  import('./pages/PlayerTableTab').then((m) => ({
+    default: m.PlayerTableTab,
+  })),
+);
+const AdminPanelPage = lazy(() =>
+  import('./pages/AdminPanelPage').then((m) => ({
+    default: m.AdminPanelPage,
+  })),
+);
 
 const FullScreenLoader: React.FC = () => (
   <div className="min-h-dvh text-white flex flex-col items-center justify-center gap-3 px-4">
@@ -69,47 +98,49 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <DemoModeBanner />
         <OfflineBanner />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route
-            path="/registro"
-            element={
-              <GuestOnlyRoute>
-                <RegisterPage />
-              </GuestOnlyRoute>
-            }
-          />
-          <Route
-            path="/ingresar"
-            element={
-              <GuestOnlyRoute>
-                <LoginPage />
-              </GuestOnlyRoute>
-            }
-          />
-          <Route
-            path="/panel"
-            element={
-              <ProtectedRoute>
-                <PlayerLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<PlayerHomeTab />} />
-            <Route path="mesa" element={<PlayerTableTab />} />
-            <Route path="movimientos" element={<PlayerMovementsTab />} />
-            <Route path="perfil" element={<PlayerProfileTab />} />
-          </Route>
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <AdminPanelPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<FullScreenLoader />}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route
+              path="/registro"
+              element={
+                <GuestOnlyRoute>
+                  <RegisterPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/ingresar"
+              element={
+                <GuestOnlyRoute>
+                  <LoginPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/panel"
+              element={
+                <ProtectedRoute>
+                  <PlayerLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<PlayerHomeTab />} />
+              <Route path="mesa" element={<PlayerTableTab />} />
+              <Route path="movimientos" element={<PlayerMovementsTab />} />
+              <Route path="perfil" element={<PlayerProfileTab />} />
+            </Route>
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AdminPanelPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
         <Toaster
           theme="dark"
           position="top-center"

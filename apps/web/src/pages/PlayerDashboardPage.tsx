@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Link,
   NavLink,
@@ -75,6 +75,7 @@ import {
   RoundVerifierDialog,
 } from '../components/RoundVerifierDialog';
 import { Button } from '../components/ui/Button';
+import { Pagination } from '../components/ui/Pagination';
 
 export const PlayerLayout: React.FC = () => {
   const { user, isRefreshing, refreshSession } = useAuth();
@@ -1122,6 +1123,13 @@ export const PlayerMovementsTab: React.FC = () => {
   const { user, movements, isRefreshing, refreshSession } = useAuth();
   const { openCoinsModal } = useOutletContext<PlayerOutletContextType>();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const MOVEMENTS_PER_PAGE = 8;
+
+  const paginatedMovements = useMemo<typeof movements>(() => {
+    const start = (currentPage - 1) * MOVEMENTS_PER_PAGE;
+    return movements.slice(start, start + MOVEMENTS_PER_PAGE);
+  }, [movements, currentPage]);
 
   if (!user) return null;
 
@@ -1189,8 +1197,9 @@ export const PlayerMovementsTab: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {movements.map((m) => {
+        <>
+          <div className="space-y-3">
+            {paginatedMovements.map((m) => {
             const meta = getMovementVisualMeta(m);
             const Icon = meta.IconComp;
             const isExpanded = expandedId === m.id;
@@ -1279,7 +1288,17 @@ export const PlayerMovementsTab: React.FC = () => {
             );
           })}
         </div>
-      )}
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={movements.length}
+          pageSize={MOVEMENTS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          itemName="movimientos"
+          className="mt-2"
+        />
+      </>
+    )}
     </div>
   );
 };

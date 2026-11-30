@@ -43,6 +43,7 @@ import {
   DialogTitle,
 } from '../components/ui/Dialog';
 import { Input } from '../components/ui/Input';
+import { Pagination } from '../components/ui/Pagination';
 
 const NUMBER_RANGES = [
   { label: '1–20', min: 1, max: 20 },
@@ -145,6 +146,42 @@ export const PlayerTableTab: React.FC = () => {
   const [historyFilterSearch, setHistoryFilterSearch] = useState<string>('');
   const [selectedRoundDetail, setSelectedRoundDetail] =
     useState<PublicRoundHistoryItem | null>(null);
+
+  const [ticketsPage, setTicketsPage] = useState<number>(1);
+  const [historyPage, setHistoryPage] = useState<number>(1);
+  const TICKETS_PER_PAGE = 6;
+  const HISTORY_PER_PAGE = 6;
+
+  const paginatedTickets = useMemo(() => {
+    const start = (ticketsPage - 1) * TICKETS_PER_PAGE;
+    return myTickets.slice(start, start + TICKETS_PER_PAGE);
+  }, [myTickets, ticketsPage]);
+
+  const filteredHistory = useMemo(() => {
+    return roundsHistory.filter((r) => {
+      if (historyFilterHour !== 'TODAS') {
+        const d = new Date(r.closesAt || r.revealedAt || '');
+        const hourLabel = d.toLocaleTimeString('en-US', {
+          timeZone: 'America/New_York',
+          hour: 'numeric',
+          hour12: true,
+        });
+        if (hourLabel !== historyFilterHour) return false;
+      }
+      if (historyFilterSearch.trim()) {
+        const query = historyFilterSearch.trim().toLowerCase();
+        const winMatch = String(r.revealedWinningNumber) === query;
+        const codeMatch = r.publicCode.toLowerCase().includes(query);
+        if (!winMatch && !codeMatch) return false;
+      }
+      return true;
+    });
+  }, [roundsHistory, historyFilterHour, historyFilterSearch]);
+
+  const paginatedHistory = useMemo(() => {
+    const start = (historyPage - 1) * HISTORY_PER_PAGE;
+    return filteredHistory.slice(start, start + HISTORY_PER_PAGE);
+  }, [filteredHistory, historyPage]);
 
   // Verificador criptográfico SHA-256 en el navegador
   const [verifierTarget, setVerifierTarget] =
@@ -1198,8 +1235,9 @@ export const PlayerTableTab: React.FC = () => {
               </Button>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {myTickets.map((t) => {
+            <>
+              <div className="space-y-2.5">
+                {paginatedTickets.map((t) => {
                 const isWinner = t.status === 'GANADOR';
                 const isNoPrize = t.status === 'SIN_PREMIO';
                 const canVerifyRound =
@@ -1357,9 +1395,19 @@ export const PlayerTableTab: React.FC = () => {
                 );
               })}
             </div>
-          )}
-        </section>
-      )}
+
+            <Pagination
+              currentPage={ticketsPage}
+              totalItems={myTickets.length}
+              pageSize={TICKETS_PER_PAGE}
+              onPageChange={setTicketsPage}
+              itemName="tickets"
+              className="mt-1"
+            />
+          </>
+        )}
+      </section>
+    )}
 
       {/* ==================== VISTA 3: HISTORIAL PÚBLICO DE RESULTADOS ==================== */}
       {viewMode === 'HISTORIAL' && (
@@ -1403,7 +1451,10 @@ export const PlayerTableTab: React.FC = () => {
                 <select
                   id="history-hour-select"
                   value={historyFilterHour}
-                  onChange={(e) => setHistoryFilterHour(e.target.value)}
+                  onChange={(e) => {
+                    setHistoryFilterHour(e.target.value);
+                    setHistoryPage(1);
+                  }}
                   className="w-full bg-transparent text-xs font-extrabold text-petrol outline-none cursor-pointer"
                 >
                   <option value="TODAS">Todas las horas</option>
@@ -1438,14 +1489,20 @@ export const PlayerTableTab: React.FC = () => {
                   type="text"
                   placeholder="Ej. 82 o RD-XXXX"
                   value={historyFilterSearch}
-                  onChange={(e) => setHistoryFilterSearch(e.target.value)}
+                  onChange={(e) => {
+                    setHistoryFilterSearch(e.target.value);
+                    setHistoryPage(1);
+                  }}
                   className="w-full bg-transparent text-xs font-extrabold text-petrol outline-none placeholder:text-petrol-muted/60"
                 />
               </div>
               {historyFilterSearch && (
                 <button
                   type="button"
-                  onClick={() => setHistoryFilterSearch('')}
+                  onClick={() => {
+                    setHistoryFilterSearch('');
+                    setHistoryPage(1);
+                  }}
                   className="text-[10px] font-bold text-petrol-muted hover:text-petrol"
                 >
                   Limpiar
@@ -1469,27 +1526,9 @@ export const PlayerTableTab: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {roundsHistory
-                .filter((r) => {
-                  if (historyFilterHour !== 'TODAS') {
-                    const d = new Date(r.closesAt || r.revealedAt || '');
-                    const hourLabel = d.toLocaleTimeString('en-US', {
-                      timeZone: 'America/New_York',
-                      hour: 'numeric',
-                      hour12: true,
-                    });
-                    if (hourLabel !== historyFilterHour) return false;
-                  }
-                  if (historyFilterSearch.trim()) {
-                    const query = historyFilterSearch.trim().toLowerCase();
-                    const winMatch = String(r.revealedWinningNumber) === query;
-                    const codeMatch = r.publicCode.toLowerCase().includes(query);
-                    if (!winMatch && !codeMatch) return false;
-                  }
-                  return true;
-                })
-                .map((r) => {
+            <>
+              <div className="space-y-3">
+                {paginatedHistory.map((r) => {
                   const opensEst = new Date(r.openedAt).toLocaleTimeString('en-US', {
                     timeZone: 'America/New_York',
                     hour: 'numeric',
@@ -1587,7 +1626,17 @@ export const PlayerTableTab: React.FC = () => {
                     </article>
                   );
                 })}
-            </div>
+              </div>
+
+              <Pagination
+                currentPage={historyPage}
+                totalItems={filteredHistory.length}
+                pageSize={HISTORY_PER_PAGE}
+                onPageChange={setHistoryPage}
+                itemName="rondas"
+                className="mt-1"
+              />
+            </>
           )}
 
           {/* Diálogo Modal con la Lista Real de Ganadores de la Ronda */}

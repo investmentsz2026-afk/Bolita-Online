@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -68,6 +68,7 @@ import {
   DialogTitle,
 } from '../components/ui/Dialog';
 import { Input } from '../components/ui/Input';
+import { Pagination } from '../components/ui/Pagination';
 
 type AdminTabKey =
   | 'CAJA'
@@ -211,6 +212,52 @@ export const AdminPanelPage: React.FC = () => {
   const [transfersSearchInput, setTransfersSearchInput] = useState<string>('');
   const [transfersAppliedSearch, setTransfersAppliedSearch] =
     useState<string>('');
+
+  // --- Estados y constantes de Paginación para Admin ---
+  const [opsRoundsPage, setOpsRoundsPage] = useState<number>(1);
+  const [adminMovementsPage, setAdminMovementsPage] = useState<number>(1);
+  const [withdrawalsPage, setWithdrawalsPage] = useState<number>(1);
+  const [adminStaffPage, setAdminStaffPage] = useState<number>(1);
+
+  const OPS_ROUNDS_PAGE_SIZE = 6;
+  const ADMIN_MOVEMENTS_PAGE_SIZE = 10;
+  const WITHDRAWALS_PAGE_SIZE = 8;
+  const TRANSFERS_PAGE_SIZE = 8;
+  const PLAYERS_PAGE_SIZE = 10;
+  const STAFF_PAGE_SIZE = 8;
+
+  const paginatedOpsRounds = useMemo<AdminOperationsSummaryResponse['rounds']>(() => {
+    if (!opsSummary?.rounds) return [];
+    const start = (opsRoundsPage - 1) * OPS_ROUNDS_PAGE_SIZE;
+    return opsSummary.rounds.slice(start, start + OPS_ROUNDS_PAGE_SIZE);
+  }, [opsSummary?.rounds, opsRoundsPage]);
+
+  const paginatedAdminMovements = useMemo<StaffMovementItem[]>(() => {
+    const start = (adminMovementsPage - 1) * ADMIN_MOVEMENTS_PAGE_SIZE;
+    return movementsList.slice(start, start + ADMIN_MOVEMENTS_PAGE_SIZE);
+  }, [movementsList, adminMovementsPage]);
+
+  const paginatedWithdrawals = useMemo<PendingWithdrawalSummary[]>(() => {
+    const start = (withdrawalsPage - 1) * WITHDRAWALS_PAGE_SIZE;
+    return withdrawalsList.slice(start, start + WITHDRAWALS_PAGE_SIZE);
+  }, [withdrawalsList, withdrawalsPage]);
+
+  const paginatedTransfers = useMemo<NonNullable<AdminTransfersResponse['transfers']>>(() => {
+    if (!transfersData?.transfers) return [];
+    const start = (transfersPage - 1) * TRANSFERS_PAGE_SIZE;
+    return transfersData.transfers.slice(start, start + TRANSFERS_PAGE_SIZE);
+  }, [transfersData?.transfers, transfersPage]);
+
+  const paginatedPlayers = useMemo<NonNullable<AdminPlayersResponse['players']>>(() => {
+    if (!directory?.players) return [];
+    const start = (dirPage - 1) * PLAYERS_PAGE_SIZE;
+    return directory.players.slice(start, start + PLAYERS_PAGE_SIZE);
+  }, [directory?.players, dirPage]);
+
+  const paginatedStaff = useMemo<StaffMemberItem[]>(() => {
+    const start = (adminStaffPage - 1) * STAFF_PAGE_SIZE;
+    return staffList.slice(start, start + STAFF_PAGE_SIZE);
+  }, [staffList, adminStaffPage]);
 
   // --- Estado de LÍMITES POR NÚMERO ---
   const [numberLimitsData, setNumberLimitsData] =
@@ -1183,10 +1230,10 @@ export const AdminPanelPage: React.FC = () => {
     visibleTabs.find((t) => t.key === activeTab) || visibleTabs[0];
 
   return (
-    <div className="min-h-dvh text-slate-100 flex flex-col">
+    <div className="min-h-dvh lg:h-dvh text-slate-100 flex flex-col lg:overflow-hidden">
       {/* Encabezado móvil compacto: 1 sola fila limpia con símbolo "b", sección activa y botón de Menú */}
-      <header className="sticky top-0 z-30 border-b border-ivory-border bg-[#050C1B]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5">
+      <header className="shrink-0 sticky top-0 z-30 border-b border-ivory-border bg-[#050C1B]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo variant="symbol" size="md" />
             <div className="min-w-0">
@@ -1339,12 +1386,12 @@ export const AdminPanelPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Contenedor principal con barra lateral en escritorio y vista directa en móvil */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 py-4 lg:py-6">
-        {/* Barra lateral para escritorio */}
+      {/* Contenedor principal con barra lateral y contenido de scroll independiente en escritorio */}
+      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-4 lg:py-5 lg:overflow-hidden">
+        {/* Barra lateral para escritorio con su propio scroll independiente */}
         <aside
           aria-label="Navegación lateral del panel"
-          className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between"
+          className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto pr-1 pb-6 space-y-4"
         >
           <div className="space-y-4">
             <nav className="space-y-1.5 rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-3 shadow-card">
@@ -1389,8 +1436,8 @@ export const AdminPanelPage: React.FC = () => {
           </div>
         </aside>
 
-        {/* Área de trabajo principal */}
-        <main className="min-w-0 flex-1 space-y-4">
+        {/* Área de trabajo principal con su propio scroll independiente */}
+        <main className="min-w-0 flex-1 space-y-4 lg:overflow-y-auto lg:pr-2 pb-10">
           {globalError && (
             <div
               role="alert"
@@ -2078,7 +2125,10 @@ export const AdminPanelPage: React.FC = () => {
                     aria-label="Filtrar conciliación por fecha operativa"
                     data-testid="ops-date-filter-select"
                     value={opsDateFilter}
-                    onChange={(e) => setOpsDateFilter(e.target.value)}
+                    onChange={(e) => {
+                      setOpsDateFilter(e.target.value);
+                      setOpsRoundsPage(1);
+                    }}
                     className="min-h-[42px] rounded-xl border border-ivory-border bg-ivory px-3 py-1.5 text-xs font-extrabold text-petrol"
                   >
                     <option value="ALL">Todas las fechas</option>
@@ -2557,11 +2607,12 @@ export const AdminPanelPage: React.FC = () => {
                         No hay rondas registradas para la fecha seleccionada.
                       </div>
                     ) : (
-                      <div
-                        data-testid="ops-rounds-list"
-                        className="space-y-2.5"
-                      >
-                        {opsSummary.rounds.map((r) => (
+                      <>
+                        <div
+                          data-testid="ops-rounds-list"
+                          className="space-y-2.5"
+                        >
+                        {paginatedOpsRounds.map((r) => (
                           <article
                             key={r.publicCode}
                             data-testid={`ops-round-card-${r.publicCode}`}
@@ -2703,7 +2754,17 @@ export const AdminPanelPage: React.FC = () => {
                           </article>
                         ))}
                       </div>
-                    )}
+
+                      <Pagination
+                        currentPage={opsRoundsPage}
+                        totalItems={opsSummary.rounds.length}
+                        pageSize={OPS_ROUNDS_PAGE_SIZE}
+                        onPageChange={setOpsRoundsPage}
+                        itemName="rondas"
+                        className="mt-2"
+                      />
+                    </>
+                  )}
                   </div>
                 </div>
               )}
@@ -3688,7 +3749,10 @@ export const AdminPanelPage: React.FC = () => {
                     <button
                       key={st}
                       type="button"
-                      onClick={() => setWithdrawalsFilter(st)}
+                      onClick={() => {
+                        setWithdrawalsFilter(st);
+                        setWithdrawalsPage(1);
+                      }}
                       className={`min-h-[44px] rounded-xl px-3 py-1.5 text-xs font-extrabold ${
                         withdrawalsFilter === st
                           ? 'bg-forest text-white'
@@ -3795,8 +3859,9 @@ export const AdminPanelPage: React.FC = () => {
                   No hay retiros con estado {withdrawalsFilter}.
                 </div>
               ) : (
-                <div className="divide-y divide-ivory-border">
-                  {withdrawalsList.map((w) => (
+                <>
+                  <div className="divide-y divide-ivory-border">
+                    {paginatedWithdrawals.map((w) => (
                     <article
                       key={w.id}
                       className="flex flex-col justify-between gap-3 py-3.5 first:pt-1 last:pb-1 sm:flex-row sm:items-center"
@@ -3871,7 +3936,17 @@ export const AdminPanelPage: React.FC = () => {
                     </article>
                   ))}
                 </div>
-              )}
+
+                <Pagination
+                  currentPage={withdrawalsPage}
+                  totalItems={withdrawalsList.length}
+                  pageSize={WITHDRAWALS_PAGE_SIZE}
+                  onPageChange={setWithdrawalsPage}
+                  itemName="retiros"
+                  className="mt-2"
+                />
+              </>
+            )}
             </section>
           )}
 
@@ -3893,6 +3968,7 @@ export const AdminPanelPage: React.FC = () => {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
+                    setAdminMovementsPage(1);
                     loadMovements(movementsFilterId);
                   }}
                   className="flex gap-2"
@@ -3921,8 +3997,9 @@ export const AdminPanelPage: React.FC = () => {
                   No hay operaciones registradas con este filtro.
                 </div>
               ) : (
-                <div className="divide-y divide-ivory-border">
-                  {movementsList.map((m) => (
+                <>
+                  <div className="divide-y divide-ivory-border">
+                    {paginatedAdminMovements.map((m) => (
                     <article
                       key={m.id}
                       className="flex items-start justify-between gap-3 py-3 first:pt-1 last:pb-1 text-xs"
@@ -3965,7 +4042,17 @@ export const AdminPanelPage: React.FC = () => {
                     </article>
                   ))}
                 </div>
-              )}
+
+                <Pagination
+                  currentPage={adminMovementsPage}
+                  totalItems={movementsList.length}
+                  pageSize={ADMIN_MOVEMENTS_PAGE_SIZE}
+                  onPageChange={setAdminMovementsPage}
+                  itemName="operaciones"
+                  className="mt-2"
+                />
+              </>
+            )}
             </section>
           )}
 
@@ -4543,7 +4630,7 @@ export const AdminPanelPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="divide-y divide-ivory-border">
-                    {staffList.map((s) => (
+                    {paginatedStaff.map((s) => (
                       <article
                         key={s.id}
                         className="py-3.5 first:pt-1 last:pb-1 space-y-2.5"
@@ -4632,6 +4719,15 @@ export const AdminPanelPage: React.FC = () => {
                         )}
                       </article>
                     ))}
+
+                    <Pagination
+                      currentPage={adminStaffPage}
+                      totalItems={staffList.length}
+                      pageSize={STAFF_PAGE_SIZE}
+                      onPageChange={setAdminStaffPage}
+                      itemName="operadores"
+                      className="mt-2"
+                    />
                   </div>
                 )}
               </section>

@@ -11,6 +11,7 @@ import {
   CircleDot,
   Clock,
   Coins,
+  Eye,
   History,
   Loader2,
   Lock,
@@ -47,6 +48,7 @@ import {
   StaffAccessResponse,
   StaffMemberItem,
   StaffMovementItem,
+  updateAdminPlayerStatus,
 } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -154,10 +156,16 @@ export const AdminPanelPage: React.FC = () => {
   const [dirAppliedSearch, setDirAppliedSearch] = useState('');
   const [dirPage, setDirPage] = useState(1);
   const [isLoadingDirectory, setIsLoadingDirectory] = useState(false);
+  const [selectedPlayerDetail, setSelectedPlayerDetail] = useState<
+    AdminPlayersResponse['players'][number] | null
+  >(null);
+  const [playerBlockReason, setPlayerBlockReason] = useState<string>('');
+  const [isUpdatingPlayerStatus, setIsUpdatingPlayerStatus] = useState<boolean>(false);
 
   // --- Estado de GESTIÓN DE PERSONAL ---
   const [staffList, setStaffList] = useState<StaffMemberItem[]>([]);
   const [isLoadingStaff, setIsLoadingStaff] = useState(false);
+  const [showCreateStaffForm, setShowCreateStaffForm] = useState<boolean>(false);
 
   // --- Estado de RONDA / MESA (Solo lectura para ADMINISTRADOR) ---
   const [roundSummary, setRoundSummary] =
@@ -1009,30 +1017,44 @@ export const AdminPanelPage: React.FC = () => {
   const handleTogglePlayerStatus = async (
     publicId: string,
     currentStatus: 'ACTIVO' | 'BLOQUEADO',
+    customReason?: string,
   ) => {
     const nextStatus = currentStatus === 'ACTIVO' ? 'BLOQUEADO' : 'ACTIVO';
+    setIsUpdatingPlayerStatus(true);
     try {
       await apiRequest(`/admin/players/${encodeURIComponent(publicId)}/status`, {
         method: 'PATCH',
         body: JSON.stringify({
           status: nextStatus,
           reason:
-            nextStatus === 'BLOQUEADO'
-              ? 'Bloqueo preventivo desde panel administrativo'
-              : 'Reactivación desde panel administrativo',
+            customReason?.trim() ||
+            (nextStatus === 'BLOQUEADO'
+              ? 'Suspensión de cuenta desde panel administrativo'
+              : 'Reactivación desde panel administrativo'),
         }),
       });
       toast.success(
-        `Cuenta ${publicId} actualizada a estado ${nextStatus}. Su saldo e historial se conservan intactos.`,
+        nextStatus === 'BLOQUEADO'
+          ? `Cuenta ${publicId} suspendida con éxito. Se cerraron sus sesiones y no podrá ingresar a la app.`
+          : `Cuenta ${publicId} reactivada con éxito. Ya puede volver a ingresar.`,
       );
+      if (selectedPlayerDetail && selectedPlayerDetail.publicId === publicId) {
+        setSelectedPlayerDetail({
+          ...selectedPlayerDetail,
+          status: nextStatus as any,
+        });
+      }
       if (cashierTarget?.player.publicId === publicId) {
         await handleLookupPlayer(undefined, publicId, true);
       }
       if (activeTab === 'DIRECTORIO') {
         await loadDirectory(dirPage, dirAppliedSearch);
       }
+      setPlayerBlockReason('');
     } catch (err: any) {
       toast.error(err?.message || 'No se pudo cambiar el estado del jugador.');
+    } finally {
+      setIsUpdatingPlayerStatus(false);
     }
   };
 
@@ -1081,6 +1103,7 @@ export const AdminPanelPage: React.FC = () => {
       setNewStaffEmail('');
       setNewStaffPassword('');
       setConfirmAdminGrant(false);
+      setShowCreateStaffForm(false);
       await loadStaffMembers();
     } catch (err: any) {
       toast.error(err?.message || 'No se pudo crear la cuenta de personal.');
@@ -4380,7 +4403,19 @@ export const AdminPanelPage: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedPlayerDetail(p);
+                            setPlayerBlockReason('');
+                          }}
+                        >
+                          <Eye className="h-4 w-4" />
+                          <span>Detalles</span>
+                        </Button>
                         <Button
                           type="button"
                           variant="default"
@@ -4402,67 +4437,332 @@ export const AdminPanelPage: React.FC = () => {
                     </article>
                   ))}
 
-                  <div className="flex items-center justify-between pt-3 text-xs font-bold text-petrol-muted">
-                    <span>
-                      Página {directory.page} de {directory.totalPages}
-                    </span>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={directory.page <= 1}
-                        onClick={() =>
-                          setDirPage((prev) => Math.max(1, prev - 1))
-                        }
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                        <span>Anterior</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={directory.page >= directory.totalPages}
-                        onClick={() =>
-                          setDirPage((prev) =>
-                            Math.min(directory.totalPages, prev + 1),
-                          )
-                        }
-                      >
-                        <span>Siguiente</span>
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  {directory.totalPages > 1 && (
+                    <Pagination
+                      currentPage={directory.page}
+                      totalItems={directory.matchingCount}
+                      pageSize={directory.pageSize}
+                      onPageChange={setDirPage}
+                      itemName="jugadores"
+                      className="mt-3"
+                    />
+                  )}
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-ivory-border bg-ivory p-6 text-center text-xs font-bold text-petrol-muted">
                   No se encontraron jugadores.
                 </div>
               )}
+
+              {/* Modal de Detalles y Bloqueo / Suspensión de Jugador */}
+              <Dialog
+                open={Boolean(selectedPlayerDetail)}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setSelectedPlayerDetail(null);
+                    setPlayerBlockReason('');
+                  }
+                }}
+              >
+                <DialogContent className="max-w-md w-full">
+                  <DialogTitle className="flex items-center gap-2 text-base font-extrabold text-petrol">
+                    <Users className="h-5 w-5 text-forest shrink-0" />
+                    <span>Detalles del Jugador</span>
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-petrol-muted">
+                    Información detallada de la cuenta y gestión de acceso o suspensión a la plataforma.
+                  </DialogDescription>
+
+                  {selectedPlayerDetail && (
+                    <div className="mt-3 space-y-4">
+                      {/* Ficha del Jugador */}
+                      <div className="rounded-xl border border-ivory-border/70 bg-[#0A162D] p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-extrabold text-petrol truncate">
+                              {selectedPlayerDetail.displayName}
+                            </p>
+                            <p className="text-xs text-petrol-muted truncate">
+                              {selectedPlayerDetail.email}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-black shrink-0 ${
+                              selectedPlayerDetail.status === 'ACTIVO'
+                                ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                                : 'border border-rose-500/30 bg-rose-500/15 text-rose-300'
+                            }`}
+                          >
+                            {selectedPlayerDetail.status === 'ACTIVO' ? 'ACTIVO' : 'SUSPENDIDO'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 border-t border-ivory-border/40 text-xs">
+                          <span className="text-petrol-muted font-semibold">ID Público:</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-forest">
+                              {selectedPlayerDetail.publicId}
+                            </span>
+                            <CopyPlayerIdButton
+                              publicId={selectedPlayerDetail.publicId}
+                              label="Copiar"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-ivory-border/40">
+                          <div className="rounded-lg bg-navy/60 p-2.5 border border-ivory-border/30">
+                            <span className="text-[10px] text-petrol-muted block font-semibold">
+                              Saldo Disponible
+                            </span>
+                            <span className="text-sm font-black text-forest tabular-nums">
+                              {selectedPlayerDetail.balance.toLocaleString()}{' '}
+                              <span className="text-[10px] text-petrol-muted font-normal">monedas</span>
+                            </span>
+                          </div>
+                          <div className="rounded-lg bg-navy/60 p-2.5 border border-ivory-border/30">
+                            <span className="text-[10px] text-petrol-muted block font-semibold">
+                              Saldo Reservado
+                            </span>
+                            <span className="text-sm font-black text-amber-400 tabular-nums">
+                              {selectedPlayerDetail.reservedBalance.toLocaleString()}{' '}
+                              <span className="text-[10px] text-petrol-muted font-normal">monedas</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 text-[11px] text-petrol-muted font-medium">
+                          <span>Fecha de registro:</span>
+                          <span>
+                            {new Date(selectedPlayerDetail.createdAt).toLocaleDateString('es-ES', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Control de Suspensión / Bloqueo */}
+                      <div
+                        className={`rounded-xl border p-3.5 space-y-2.5 ${
+                          selectedPlayerDetail.status === 'ACTIVO'
+                            ? 'border-rose-500/30 bg-rose-950/20'
+                            : 'border-emerald-500/30 bg-emerald-950/20'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {selectedPlayerDetail.status === 'ACTIVO' ? (
+                            <Ban className="h-4 w-4 text-rose-400 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                          )}
+                          <h4 className="text-xs font-black text-petrol">
+                            {selectedPlayerDetail.status === 'ACTIVO'
+                              ? 'Suspender y bloquear acceso'
+                              : 'Cuenta actualmente suspendida'}
+                          </h4>
+                        </div>
+
+                        <p className="text-[11px] text-petrol-muted leading-relaxed">
+                          {selectedPlayerDetail.status === 'ACTIVO'
+                            ? 'Al suspender la cuenta, se cerrarán todas sus sesiones abiertas inmediatamente y el jugador no podrá ingresar a la app con su correo y contraseña.'
+                            : 'El jugador no puede ingresar a la app. Al reactivarlo, podrá volver a iniciar sesión con sus credenciales.'}
+                        </p>
+
+                        {selectedPlayerDetail.status === 'ACTIVO' && (
+                          <div>
+                            <label
+                              htmlFor="block-reason-input"
+                              className="mb-1 block text-[11px] font-bold text-petrol-muted"
+                            >
+                              Motivo del bloqueo (opcional):
+                            </label>
+                            <Input
+                              id="block-reason-input"
+                              type="text"
+                              placeholder="Ej: Infracción de normas o prevención"
+                              value={playerBlockReason}
+                              onChange={(e) => setPlayerBlockReason(e.target.value)}
+                              className="text-xs bg-navy/80 border-ivory-border/60"
+                            />
+                          </div>
+                        )}
+
+                        <div className="pt-1">
+                          {selectedPlayerDetail.status === 'ACTIVO' ? (
+                            <Button
+                              type="button"
+                              variant="danger"
+                              className="w-full justify-center bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-md shadow-rose-950/50"
+                              disabled={isUpdatingPlayerStatus}
+                              onClick={() =>
+                                handleTogglePlayerStatus(
+                                  selectedPlayerDetail.publicId,
+                                  'ACTIVO',
+                                  playerBlockReason,
+                                )
+                              }
+                            >
+                              {isUpdatingPlayerStatus ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Ban className="h-4 w-4" />
+                              )}
+                              <span>
+                                {isUpdatingPlayerStatus
+                                  ? 'Suspendiendo...'
+                                  : 'Suspender y Cerrar Sesiones'}
+                              </span>
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              className="w-full justify-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-950/50"
+                              disabled={isUpdatingPlayerStatus}
+                              onClick={() =>
+                                handleTogglePlayerStatus(
+                                  selectedPlayerDetail.publicId,
+                                  'BLOQUEADO',
+                                )
+                              }
+                            >
+                              {isUpdatingPlayerStatus ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4" />
+                              )}
+                              <span>
+                                {isUpdatingPlayerStatus
+                                  ? 'Reactivando...'
+                                  : 'Reactivar Cuenta de Jugador'}
+                              </span>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Acciones del Modal */}
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-ivory-border/40">
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => {
+                            const pid = selectedPlayerDetail.publicId;
+                            setSelectedPlayerDetail(null);
+                            setActiveTab('CAJA');
+                            setLookupInput(pid);
+                            handleLookupPlayer(undefined, pid);
+                          }}
+                        >
+                          <Coins className="h-4 w-4" />
+                          <span>Abrir en Caja</span>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedPlayerDetail(null);
+                            setPlayerBlockReason('');
+                          }}
+                        >
+                          Cerrar
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </DialogContent>
+              </Dialog>
             </section>
           )}
 
           {/* ==================== SECCIÓN 5: PERSONAL Y LÍMITES ==================== */}
           {activeTab === 'PERSONAL' && isAdmin && (
             <div className="space-y-4">
+              {/* Tarjeta de Sesión del Administrador Actual + Botón Agregar Usuario */}
               <section
-                aria-label="Crear cuenta de personal"
-                className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-3.5"
+                aria-label="Perfil del administrador activo"
+                className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card"
               >
-                <div>
-                  <h1 className="text-base font-extrabold text-petrol">
-                    Crear cuenta de personal
-                  </h1>
-                  <p className="text-xs font-medium text-petrol-muted">
-                    Crea moderadores con cupo diario o administradores con
-                    confirmación explícita.
-                  </p>
-                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-forest/40 bg-mint/20 text-forest shadow-md">
+                      <ShieldCheck className="h-6 w-6 text-forest" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-extrabold text-petrol">
+                          {user?.displayName || 'Administrador'}
+                        </span>
+                        <span className="rounded-full border border-forest/30 bg-mint px-2 py-0.5 text-[10px] font-black text-forest">
+                          {user?.role || 'ADMINISTRADOR'}
+                        </span>
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-300">
+                          ACTIVO
+                        </span>
+                      </div>
+                      <p className="text-xs text-petrol-muted mt-0.5">
+                        {user?.email} · ID:{' '}
+                        <span className="font-mono font-bold text-forest">{user?.publicId}</span>
+                      </p>
+                    </div>
+                  </div>
 
-                <form onSubmit={handleCreateStaff} className="space-y-3">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <Button
+                      type="button"
+                      variant={showCreateStaffForm ? 'secondary' : 'default'}
+                      size="sm"
+                      onClick={() => setShowCreateStaffForm((prev) => !prev)}
+                      className="shadow-sm"
+                    >
+                      {showCreateStaffForm ? (
+                        <>
+                          <X className="h-4 w-4" />
+                          <span>Cerrar formulario</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-4 w-4" />
+                          <span>+ Agregar usuario</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </section>
+
+              {/* Formulario colapsable para Crear Cuenta de Personal */}
+              {showCreateStaffForm && (
+                <section
+                  aria-label="Crear cuenta de personal"
+                  className="rounded-2xl border border-ivory-border bg-[#0A162D]/95 p-4 sm:p-5 shadow-card space-y-3.5 animate-in fade-in duration-200"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h1 className="text-base font-extrabold text-petrol">
+                        Crear cuenta de personal
+                      </h1>
+                      <p className="text-xs font-medium text-petrol-muted">
+                        Crea moderadores con cupo diario o administradores con
+                        confirmación explícita.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateStaffForm(false)}
+                      className="rounded-lg p-1 text-petrol-muted hover:bg-white/10 hover:text-white"
+                      title="Cerrar formulario"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleCreateStaff} className="space-y-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <label
                         htmlFor="staff-name"
@@ -4585,7 +4885,14 @@ export const AdminPanelPage: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setShowCreateStaffForm(false)}
+                    >
+                      Cancelar
+                    </Button>
                     <Button
                       type="submit"
                       variant="default"
@@ -4601,6 +4908,7 @@ export const AdminPanelPage: React.FC = () => {
                   </div>
                 </form>
               </section>
+            )}
 
               <section
                 aria-label="Personal registrado y cupos diarios"

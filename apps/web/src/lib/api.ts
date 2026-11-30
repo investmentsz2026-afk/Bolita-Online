@@ -762,3 +762,16 @@ export async function setAdminNumberLimits(input: SetNumberLimitsInput): Promise
     body: JSON.stringify(input),
   });
 }
+
+export async function updateAdminPlayerStatus(
+  publicId: string,
+  input: { status: 'ACTIVO' | 'BLOQUEADO'; reason?: string },
+): Promise<{ player: any }> {
+  return apiRequest<{ player: any }>(
+    `/admin/players/${encodeURIComponent(publicId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}

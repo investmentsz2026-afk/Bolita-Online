@@ -66,6 +66,19 @@ export async function runPhase3Tests(params: {
   });
   await testPrisma.ticket.deleteMany({});
   await testPrisma.round.deleteMany({ where: { tableKey: 'MESA_TEST' } });
+  await testPrisma.systemSetting.deleteMany({
+    where: {
+      key: {
+        in: [
+          'MAX_EXPOSURE_PER_NUMBER',
+          'MAX_EXPOSURE_GLOBAL',
+          'MAX_EXPOSURE_PER_NUMBER_MAP',
+          'NUMBER_BET_LIMIT_DEFAULT',
+          'NUMBER_BET_LIMIT_CUSTOM_MAP',
+        ],
+      },
+    },
+  });
 
   const baseControlledTime = new Date('2026-11-28T15:00:00.000Z');
   clock.setControlledTime(baseControlledTime);

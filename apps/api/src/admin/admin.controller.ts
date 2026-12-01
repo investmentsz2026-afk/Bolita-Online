@@ -63,6 +63,8 @@ const listMovementsQuerySchema = z.object({
       'RETIRO_CANCELACION',
       'CORRECCION_SUMA',
       'CORRECCION_RESTA',
+      'BONO_BIENVENIDA',
+      'BONO_REFERIDO',
     ])
     .optional(),
   publicId: z.string().trim().max(32).optional(),

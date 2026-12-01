@@ -170,8 +170,130 @@ async function runTests() {
     createdUserIds.push(playerId);
 
     assert.equal(regData.user.role, 'JUGADOR');
-    assert.equal(regData.user.balance, 0);
     assert.equal(regData.user.reservedBalance, 0);
+    // Protección contra escalación de saldo (no debe tomar 50000), y otorga bono de bienvenida oficial de 50 monedas (primeros 200)
+    assert.equal(regData.user.balance, 50, 'El registro oficial dentro de los primeros 200 recibe bono de bienvenida de 50 monedas');
+    assert.equal(regData.bonus?.type, 'WELCOME');
+    assert.equal(regData.bonus?.amount, 50);
+
+    // =========================================================================
+    // VERIFICACIÓN DE BONO POR REFERIDO (25 + 25, SIN BONO OFICIAL DE 50)
+    // =========================================================================
+    console.log('\n[Bonos y Referidos] Verificando lookup público de referido y bono 25+25 sin duplicar bono de 50...');
+    const refLookupRes = await fetch(
+      `${apiBase}/auth/referral/${encodeURIComponent(playerPublicId)}`,
+    );
+    assert.equal(refLookupRes.status, 200);
+    const refLookup: any = await refLookupRes.json();
+    assert.equal(refLookup.valid, true);
+    assert.equal(refLookup.referrer.publicId, playerPublicId);
+    assert.equal(refLookup.referrer.displayName, 'Jugador Prueba Fase 2');
+    assert.equal(refLookup.referrer.email, undefined, 'No debe exponer correo del referente');
+
+    const invitedEmail = `invitado.ref.${suffix}@bolita.test`;
+    const invitedRes = await fetch(`${apiBase}/auth/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'bolita-web',
+      },
+      body: JSON.stringify({
+        displayName: 'Amigo Invitado',
+        email: invitedEmail,
+        password: playerPassword,
+        referralCode: playerPublicId,
+      }),
+    });
+    assert.equal(invitedRes.status, 201);
+    const invitedData: any = await invitedRes.json();
+    createdUserIds.push(invitedData.user.id);
+
+    // El invitado recibe exactamente 25 monedas (NO 50 ni 75)
+    assert.equal(invitedData.user.balance, 25, 'El usuario registrado por link compartido recibe 25 monedas y NO el bono de 50');
+    assert.equal(invitedData.bonus?.type, 'REFERRAL');
+    assert.equal(invitedData.bonus?.amount, 25);
+
+    // El referente (playerId) tenía 50 y ahora debe tener 75 (+25)
+    const referrerAfterInvite = await testPrisma.user.findUnique({
+      where: { id: playerId },
+      select: { balance: true, welcomeBonusGranted: true },
+    });
+    assert.equal(referrerAfterInvite?.balance, 75, 'Quien compartió el enlace debe recibir +25 monedas automáticamente');
+
+    // Verificar que /auth/me del referente reporta sus referralStats correctamente
+    const refLoginRes = await fetch(`${apiBase}/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'bolita-web',
+      },
+      body: JSON.stringify({ email: playerEmail, password: playerPassword }),
+    });
+    const refCookie = extractSessionCookie(refLoginRes);
+    const refMeRes = await fetch(`${apiBase}/auth/me`, {
+      headers: { Cookie: refCookie, 'X-Requested-With': 'bolita-web' },
+    });
+    const refMe: any = await refMeRes.json();
+    assert.equal(refMe.referralStats?.invitedCount, 1);
+    assert.equal(refMe.referralStats?.totalEarned, 25);
+    assert.equal(refMe.referralStats?.recentReferrals?.[0]?.publicId, invitedData.user.publicId);
+
+    // Verificar tope estricto de 200 bonos de bienvenida:
+    // Simular temporalmente 200 usuarios con welcomeBonusGranted = true y comprobar que el #201 recibe 0
+    const existingWelcomeCount = await testPrisma.user.count({
+      where: { welcomeBonusGranted: true },
+    });
+    const neededToReach200 = Math.max(0, 200 - existingWelcomeCount);
+    const tempFlagUserIds: string[] = [];
+    if (neededToReach200 > 0) {
+      const fillerUsers = await testPrisma.user.findMany({
+        where: { welcomeBonusGranted: false, id: { notIn: createdUserIds } },
+        select: { id: true },
+        take: neededToReach200,
+      });
+      if (fillerUsers.length === neededToReach200) {
+        tempFlagUserIds.push(...fillerUsers.map((u) => u.id));
+        await testPrisma.user.updateMany({
+          where: { id: { in: tempFlagUserIds } },
+          data: { welcomeBonusGranted: true },
+        });
+
+        const user201Email = `usuario201.${suffix}@bolita.test`;
+        const user201Res = await fetch(`${apiBase}/auth/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'bolita-web',
+          },
+          body: JSON.stringify({
+            displayName: 'Jugador 201 Oficial',
+            email: user201Email,
+            password: playerPassword,
+          }),
+        });
+        assert.equal(user201Res.status, 201);
+        const user201Data: any = await user201Res.json();
+        createdUserIds.push(user201Data.user.id);
+        assert.equal(user201Data.user.balance, 0, 'A partir del usuario #201 ya no se entrega bono de bienvenida de 50');
+        assert.equal(user201Data.bonus, null);
+
+        // Restaurar banderas temporales inmediatamente
+        await testPrisma.user.updateMany({
+          where: { id: { in: tempFlagUserIds } },
+          data: { welcomeBonusGranted: false },
+        });
+      }
+    }
+    console.log(' -> Bonos verificados: +50 oficial (tope 200 exacto) y +25/+25 por link compartido (sin bono de 50).');
+
+    // Reiniciar el saldo y movimientos de playerId a 0 para preservar exactas las aserciones de caja de Fase 2 (0 -> +500 -> 500)
+    await testPrisma.movement.deleteMany({
+      where: { OR: [{ playerId }, { operatorId: playerId }] },
+    });
+    await testPrisma.user.update({
+      where: { id: playerId },
+      data: { balance: 0, reservedBalance: 0 },
+    });
 
     // Crear cuenta ADMINISTRADOR en bolita_test para operar la caja
     const adminHash = await argon2.hash(adminPassword, { type: argon2.argon2id });

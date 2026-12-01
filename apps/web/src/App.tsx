@@ -1,15 +1,17 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
+  useLocation,
 } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { captureReferralFromSearch } from './lib/referral';
 
 const LandingPage = lazy(() =>
   import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
@@ -92,10 +94,21 @@ const GuestOnlyRoute: React.FC<{ children: React.ReactNode }> = ({
   return <>{children}</>;
 };
 
+const ReferralCaptureEffect: React.FC = () => {
+  const location = useLocation();
+  useEffect(() => {
+    if (location.search) {
+      captureReferralFromSearch(location.search);
+    }
+  }, [location.search]);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <ReferralCaptureEffect />
         <DemoModeBanner />
         <OfflineBanner />
         <Suspense fallback={<FullScreenLoader />}>

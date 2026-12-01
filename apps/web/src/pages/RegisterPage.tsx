@@ -1,11 +1,31 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, ArrowLeft, Loader2, UserPlus } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Gift,
+  Loader2,
+  Sparkles,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import { ApiError, apiRequest, UserProfile } from '../lib/api';
+import {
+  ApiError,
+  apiRequest,
+  ReferralLookupResponse,
+  RegistrationBonusInfo,
+  UserProfile,
+  WelcomePromoResponse,
+} from '../lib/api';
+import {
+  captureReferralFromSearch,
+  clearStoredReferralCode,
+  getStoredReferralCode,
+} from '../lib/referral';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { AnimatedBackdrop } from '../components/AnimatedBackdrop';
@@ -33,8 +53,72 @@ type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
-  const { applyAuthenticatedUser } = useAuth();
+  const location = useLocation();
+  const { applyAuthenticatedUser, refreshSession } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [referrerInfo, setReferrerInfo] = useState<{
+    publicId: string;
+    displayName: string;
+    bonusAmount: number;
+  } | null>(null);
+  const [welcomePromo, setWelcomePromo] = useState<WelcomePromoResponse | null>(
+    null,
+  );
+  const [isCheckingPromo, setIsCheckingPromo] = useState<boolean>(true);
+
+  const loadWelcomePromo = () => {
+    apiRequest<WelcomePromoResponse>('/auth/welcome-promo', { method: 'GET' })
+      .then((promo) => setWelcomePromo(promo))
+      .catch(() => undefined)
+      .finally(() => setIsCheckingPromo(false));
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const urlCode = captureReferralFromSearch(location.search);
+    const activeRefCode = urlCode || getStoredReferralCode();
+
+    if (activeRefCode) {
+      apiRequest<ReferralLookupResponse>(
+        `/auth/referral/${encodeURIComponent(activeRefCode)}`,
+        { method: 'GET' },
+      )
+        .then((res) => {
+          if (!mounted) return;
+          if (res?.valid && res.referrer) {
+            setReferrerInfo({
+              publicId: res.referrer.publicId,
+              displayName: res.referrer.displayName,
+              bonusAmount: res.bonusAmount || 25,
+            });
+            setIsCheckingPromo(false);
+          } else {
+            clearStoredReferralCode();
+            setReferrerInfo(null);
+            loadWelcomePromo();
+          }
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setIsCheckingPromo(false);
+        });
+    } else {
+      loadWelcomePromo();
+    }
+
+    return () => {
+      mounted = false;
+    };
+  }, [location.search]);
+
+  const handleClearReferral = () => {
+    clearStoredReferralCode();
+    setReferrerInfo(null);
+    loadWelcomePromo();
+    if (location.search) {
+      navigate('/registro', { replace: true });
+    }
+  };
 
   const {
     register,
@@ -53,18 +137,39 @@ export const RegisterPage: React.FC = () => {
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
     try {
+      const payload = referrerInfo
+        ? { ...values, referralCode: referrerInfo.publicId }
+        : values;
+
       const response = await apiRequest<{
         user: UserProfile;
         csrfToken: string;
+        bonus?: RegistrationBonusInfo | null;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
 
+      clearStoredReferralCode();
       applyAuthenticatedUser(response.user, response.csrfToken);
-      toast.success('¡Cuenta creada con éxito!', {
-        description: `Tu ID único de jugador es ${response.user.publicId}`,
-      });
+      void refreshSession();
+
+      if (response.bonus?.type === 'REFERRAL') {
+        toast.success(`¡Cuenta creada con +${response.bonus.amount} monedas!`, {
+          description: `Tú y ${response.bonus.referrerName || response.bonus.referrerPublicId} recibieron ${response.bonus.amount} monedas por invitación. Tu ID es ${response.user.publicId}.`,
+          duration: 6000,
+        });
+      } else if (response.bonus?.type === 'WELCOME') {
+        toast.success(`¡Bono de bienvenida: +${response.bonus.amount} monedas!`, {
+          description: `Eres el jugador oficial #${response.bonus.slotNumber} de ${response.bonus.maxSlots}. Tu ID único es ${response.user.publicId}.`,
+          duration: 6000,
+        });
+      } else {
+        toast.success('¡Cuenta creada con éxito!', {
+          description: `Tu ID único de jugador es ${response.user.publicId}`,
+        });
+      }
+
       navigate('/panel', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -115,6 +220,80 @@ export const RegisterPage: React.FC = () => {
               para operar tus monedas por WhatsApp.
             </p>
           </div>
+
+          {/* Tarjeta informativa de Bono por Invitación (+25/+25) o Bono Oficial (+50 primeros 200) */}
+          {!isCheckingPromo && referrerInfo && (
+            <div
+              data-testid="register-referral-banner"
+              className="mb-4 rounded-2xl border border-[#16E69A]/60 bg-gradient-to-br from-[#0A302B]/90 via-[#07203A]/95 to-[#051329]/95 p-3.5 shadow-[0_0_20px_rgba(22,230,154,0.16)]"
+            >
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#16E69A]/60 bg-[#16E69A]/20 text-[#16E69A]">
+                  <Gift className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-black uppercase tracking-wider text-[#16E69A]">
+                      Invitado por {referrerInfo.displayName}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleClearReferral}
+                      title="Quitar enlace de invitación"
+                      aria-label="Quitar enlace de invitación"
+                      className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-0.5 text-xs font-semibold text-white leading-snug">
+                    ID{' '}
+                    <span className="font-mono font-black text-[#FFC83D]">
+                      {referrerInfo.publicId}
+                    </span>{' '}
+                    · Al crear tu cuenta,{' '}
+                    <strong className="text-[#16E69A]">
+                      tú y {referrerInfo.displayName} recibirán +{referrerInfo.bonusAmount} monedas
+                    </strong>{' '}
+                    automáticamente.
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-300">
+                    Este bono por invitación reemplaza el bono de bienvenida oficial de 50 monedas.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!isCheckingPromo && !referrerInfo && welcomePromo?.isActive && (
+            <div
+              data-testid="register-welcome-banner"
+              className="mb-4 rounded-2xl border border-[#FFC83D]/60 bg-gradient-to-br from-[#2B1F06]/85 via-[#141E38]/95 to-[#07142C]/95 p-3.5 shadow-[0_0_20px_rgba(255,200,61,0.14)]"
+            >
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFC83D]/60 bg-[#FFC83D]/20 text-[#FFC83D]">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="text-xs font-black uppercase tracking-wider text-[#FFC83D]">
+                      Bono de Bienvenida: +{welcomePromo.welcomeBonusAmount} monedas
+                    </p>
+                    <span className="rounded-full border border-[#FFC83D]/40 bg-[#FFC83D]/15 px-2 py-0.5 text-[10px] font-black text-[#FFF5CC] tabular-nums">
+                      Quedan {welcomePromo.remainingSlots} de {welcomePromo.maxUsers}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs font-medium text-slate-200 leading-snug">
+                    Recibirás{' '}
+                    <strong className="text-[#FFC83D]">
+                      {welcomePromo.welcomeBonusAmount} monedas gratis
+                    </strong>{' '}
+                    automáticamente al crear tu cuenta desde el enlace oficial (solo para los primeros {welcomePromo.maxUsers} usuarios).
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {serverError && (
             <div

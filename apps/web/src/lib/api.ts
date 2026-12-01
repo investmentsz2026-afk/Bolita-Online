@@ -12,7 +12,9 @@ export type MovementType =
   | 'APUESTA'
   | 'PREMIO'
   | 'TRANSFERENCIA_ENVIADA'
-  | 'TRANSFERENCIA_RECIBIDA';
+  | 'TRANSFERENCIA_RECIBIDA'
+  | 'BONO_BIENVENIDA'
+  | 'BONO_REFERIDO';
 export type MovementStatus = 'CONFIRMADO' | 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
 export type WithdrawalStatus = 'PENDIENTE' | 'PAGADO' | 'CANCELADO';
 export type RoundStatus =
@@ -202,9 +204,49 @@ export interface StaffMovementItem extends PlayerMovementItem {
   };
 }
 
+export interface ReferralStats {
+  invitedCount: number;
+  totalEarned: number;
+  bonusPerReferral: number;
+  recentReferrals: Array<{
+    publicId: string;
+    displayName: string;
+    createdAt: string;
+    rewardAmount: number;
+  }>;
+}
+
+export interface RegistrationBonusInfo {
+  type: 'WELCOME' | 'REFERRAL';
+  amount: number;
+  referrerName?: string;
+  referrerPublicId?: string;
+  slotNumber?: number;
+  maxSlots?: number;
+}
+
+export interface WelcomePromoResponse {
+  welcomeBonusAmount: number;
+  maxUsers: number;
+  claimedCount: number;
+  remainingSlots: number;
+  isActive: boolean;
+  referralBonusAmount: number;
+}
+
+export interface ReferralLookupResponse {
+  valid: boolean;
+  referrer: {
+    publicId: string;
+    displayName: string;
+  } | null;
+  bonusAmount: number;
+}
+
 export interface AuthMeResponse {
   user: UserProfile;
   csrfToken: string;
+  referralStats?: ReferralStats;
   tableState: {
     hasOpenRound: boolean;
     statusLabel: string;
@@ -577,6 +619,8 @@ export type NotificationType =
   | 'RECHARGE_APPROVED'
   | 'WITHDRAWAL_PAID'
   | 'PRIZE_WON'
+  | 'WELCOME_BONUS'
+  | 'REFERRAL_BONUS'
   | 'SYSTEM';
 
 export interface NotificationItem {

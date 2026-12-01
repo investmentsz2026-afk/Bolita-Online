@@ -10,6 +10,7 @@ import {
   AuthMeResponse,
   PlayerMovementItem,
   PublicRoundInfo,
+  ReferralStats,
   setInMemoryCsrfToken,
   UserProfile,
 } from '../lib/api';
@@ -17,6 +18,7 @@ import {
 interface AuthContextValue {
   user: UserProfile | null;
   movements: PlayerMovementItem[];
+  referralStats: ReferralStats | null;
   isLoading: boolean;
   isRefreshing: boolean;
   tableStatusLabel: string;
@@ -35,6 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [movements, setMovements] = useState<PlayerMovementItem[]>([]);
+  const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [tableStatusLabel, setTableStatusLabel] = useState<string>(
@@ -53,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       });
       setUser(data.user);
       setMovements(Array.isArray(data.movements) ? data.movements : []);
+      setReferralStats(data.referralStats ?? null);
       setInMemoryCsrfToken(data.csrfToken);
       if (data.tableState?.statusLabel) {
         setTableStatusLabel(data.tableState.statusLabel);
@@ -69,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch {
       setUser(null);
       setMovements([]);
+      setReferralStats(null);
       setInMemoryCsrfToken(null);
       return null;
     } finally {
@@ -117,6 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setUser(null);
       setMovements([]);
+      setReferralStats(null);
       setInMemoryCsrfToken(null);
     }
   }, []);
@@ -126,6 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         user,
         movements,
+        referralStats,
         isLoading,
         isRefreshing,
         tableStatusLabel,

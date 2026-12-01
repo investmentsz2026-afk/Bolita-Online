@@ -97,6 +97,18 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             <Trophy className="h-5 w-5" />
           </div>
         );
+      case 'WELCOME_BONUS':
+        return (
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFC83D]/70 bg-[#FFC83D]/20 text-[#FFC83D]">
+            <Gift className="h-5 w-5" />
+          </div>
+        );
+      case 'REFERRAL_BONUS':
+        return (
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#16E69A]/70 bg-[#16E69A]/20 text-[#16E69A]">
+            <Gift className="h-5 w-5" />
+          </div>
+        );
       case 'SYSTEM':
       default:
         return (

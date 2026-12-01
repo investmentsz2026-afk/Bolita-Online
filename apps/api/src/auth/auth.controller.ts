@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Req,
   Res,
@@ -63,6 +64,18 @@ export class AuthController {
     }
   }
 
+  @Get('welcome-promo')
+  async welcomePromo(@Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'public, max-age=15');
+    return this.authService.getWelcomePromoStatus();
+  }
+
+  @Get('referral/:publicId')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async lookupReferral(@Param('publicId') publicId: string) {
+    return this.authService.lookupReferrerByPublicId(publicId);
+  }
+
   @Post('register')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async register(
@@ -74,7 +87,7 @@ export class AuthController {
     this.assertCustomRequestHeader(req);
 
     const input = validateWithZod(registerSchema, body);
-    const user = await this.authService.registerPlayer(input);
+    const { user, bonus } = await this.authService.registerPlayer(input);
     const session = await this.authService.createSession(user.id, {
       userAgent: req.headers['user-agent'],
       ipAddress: req.ip,
@@ -85,6 +98,7 @@ export class AuthController {
     return {
       user: this.authService.toSafeUser(user),
       csrfToken: session.csrfToken,
+      bonus,
     };
   }
 
@@ -132,18 +146,20 @@ export class AuthController {
   @UseGuards(SessionAuthGuard)
   async me(@Req() req: AuthenticatedRequest) {
     const user = req.user!;
-    const [movements, tableState] = await Promise.all([
+    const [movements, tableState, referralStats] = await Promise.all([
       this.prisma.movement.findMany({
         where: { playerId: user.id },
         orderBy: { createdAt: 'desc' },
         take: 100,
       }),
       this.tableService.getPublicTableState(),
+      this.authService.getUserReferralStats(user.id),
     ]);
 
     return {
       user: this.authService.toSafeUser(user),
       csrfToken: req.csrfToken,
+      referralStats,
       tableState: {
         hasOpenRound: tableState.hasOpenRound,
         statusLabel: tableState.statusLabel,

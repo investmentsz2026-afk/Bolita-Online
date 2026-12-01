@@ -1,21 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   CircleDot,
+  Download,
   ExternalLink,
+  Gift,
   LogIn,
   MessageCircle,
   Shield,
   Smartphone,
+  Sparkles,
   UserPlus,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   APP_CONFIG,
   buildGeneralSupportWhatsAppMessage,
   buildWhatsAppUrl,
 } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../lib/api';
+import {
+  apiRequest,
+  ReferralLookupResponse,
+  WelcomePromoResponse,
+} from '../lib/api';
+import {
+  BeforeInstallPromptEvent,
+  captureReferralFromSearch,
+  clearDeferredInstallPrompt,
+  clearStoredReferralCode,
+  getStoredReferralCode,
+  subscribeInstallPrompt,
+} from '../lib/referral';
 import { BrandLogo } from '../components/BrandLogo';
 import { AnimatedBackdrop } from '../components/AnimatedBackdrop';
 import { RouletteIllustration } from '../components/RouletteIllustration';
@@ -23,9 +39,25 @@ import { Button } from '../components/ui/Button';
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
+  const location = useLocation();
   const [tableStatusLabel, setTableStatusLabel] = useState<string>(
     APP_CONFIG.tableClosedLabel,
   );
+  const [welcomePromo, setWelcomePromo] = useState<WelcomePromoResponse | null>(
+    null,
+  );
+  const [referrerInfo, setReferrerInfo] = useState<{
+    publicId: string;
+    displayName: string;
+    bonusAmount: number;
+  } | null>(null);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeInstallPrompt(setInstallPrompt);
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -36,10 +68,77 @@ export const LandingPage: React.FC = () => {
         }
       })
       .catch(() => undefined);
+
+    const urlCode = captureReferralFromSearch(location.search);
+    const activeRefCode = urlCode || getStoredReferralCode();
+
+    if (activeRefCode) {
+      apiRequest<ReferralLookupResponse>(
+        `/auth/referral/${encodeURIComponent(activeRefCode)}`,
+        { method: 'GET' },
+      )
+        .then((res) => {
+          if (!mounted) return;
+          if (res?.valid && res.referrer) {
+            setReferrerInfo({
+              publicId: res.referrer.publicId,
+              displayName: res.referrer.displayName,
+              bonusAmount: res.bonusAmount || 25,
+            });
+          } else {
+            clearStoredReferralCode();
+            setReferrerInfo(null);
+            // Si el código ya no es válido, mostrar promo oficial
+            apiRequest<WelcomePromoResponse>('/auth/welcome-promo', {
+              method: 'GET',
+            })
+              .then((promo) => {
+                if (mounted) setWelcomePromo(promo);
+              })
+              .catch(() => undefined);
+          }
+        })
+        .catch(() => undefined);
+    } else {
+      apiRequest<WelcomePromoResponse>('/auth/welcome-promo', {
+        method: 'GET',
+      })
+        .then((promo) => {
+          if (mounted) setWelcomePromo(promo);
+        })
+        .catch(() => undefined);
+    }
+
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [location.search]);
+
+  const handleInstallPwa = async () => {
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          toast.success(
+            referrerInfo
+              ? `¡App instalada! Al crear tu cuenta recibirás ${referrerInfo.bonusAmount} monedas por invitación de ${referrerInfo.displayName}.`
+              : '¡Bolita Online instalada en tu celular!',
+          );
+          clearDeferredInstallPrompt();
+        }
+      } catch {
+        // Ignorar si el navegador cancela
+      }
+      return;
+    }
+
+    toast.info('Cómo instalar la app en tu celular', {
+      description:
+        'Abre el menú de tu navegador (⋮ o compartir) y pulsa «Instalar aplicación» o «Agregar a pantalla de inicio». Tu bono quedará guardado.',
+      duration: 6000,
+    });
+  };
 
   const whatsappContactUrl = buildWhatsAppUrl(
     buildGeneralSupportWhatsAppMessage(user?.publicId),
@@ -136,6 +235,68 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
+            {/* Banner dinámico de Invitación (+25/+25) o Bono Oficial (+50 primeros 200) */}
+            {!user && referrerInfo && (
+              <div className="rounded-2xl border border-[#16E69A]/60 bg-gradient-to-br from-[#0A302B]/90 via-[#07203A]/95 to-[#051329]/95 p-3.5 shadow-[0_0_24px_rgba(22,230,154,0.16)] space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#16E69A]/60 bg-[#16E69A]/20 text-[#16E69A]">
+                    <Gift className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-black uppercase tracking-wider text-[#16E69A]">
+                      Invitación especial de {referrerInfo.displayName}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-white leading-snug">
+                      ID{' '}
+                      <span className="font-mono font-black text-[#FFC83D]">
+                        {referrerInfo.publicId}
+                      </span>{' '}
+                      te invitó. Instala la app o crea tu cuenta desde este enlace y{' '}
+                      <strong className="text-[#16E69A]">
+                        ambos recibirán {referrerInfo.bonusAmount} monedas gratis
+                      </strong>{' '}
+                      automáticamente.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleInstallPwa}
+                    className="border-[#16E69A]/50 text-[#6EE7B7] hover:text-white"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Instalar app desde este enlace</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {!user && !referrerInfo && welcomePromo?.isActive && (
+              <div className="rounded-2xl border border-[#FFC83D]/55 bg-gradient-to-br from-[#2B1F06]/85 via-[#141E38]/95 to-[#07142C]/95 p-3.5 shadow-[0_0_22px_rgba(255,200,61,0.14)]">
+                <div className="flex items-start gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFC83D]/60 bg-[#FFC83D]/20 text-[#FFC83D]">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs font-black uppercase tracking-wider text-[#FFC83D]">
+                        Bono de Bienvenida: +{welcomePromo.welcomeBonusAmount} monedas
+                      </p>
+                      <span className="rounded-full border border-[#FFC83D]/40 bg-[#FFC83D]/15 px-2 py-0.5 text-[10px] font-black text-[#FFF5CC] tabular-nums">
+                        Quedan {welcomePromo.remainingSlots} de {welcomePromo.maxUsers}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs font-medium text-slate-200 leading-snug">
+                      Exclusivo para los primeros {welcomePromo.maxUsers} usuarios que se registren desde el enlace oficial de la app.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* En móvil la rueda va integrada aquí para que la ilustración y los dos botones quepan en 360x800 */}
             <div className="py-0.5 lg:hidden">
               <RouletteIllustration />
@@ -163,9 +324,21 @@ export const LandingPage: React.FC = () => {
                     size="lg"
                     data-testid="landing-create-account-btn"
                   >
-                    <Link to="/registro">
+                    <Link
+                      to={
+                        referrerInfo
+                          ? `/registro?ref=${encodeURIComponent(referrerInfo.publicId)}`
+                          : '/registro'
+                      }
+                    >
                       <UserPlus className="h-5 w-5" aria-hidden="true" />
-                      <span>Crear cuenta</span>
+                      <span>
+                        {referrerInfo
+                          ? `Crear cuenta (+${referrerInfo.bonusAmount} monedas)`
+                          : welcomePromo?.isActive
+                            ? `Crear cuenta (+${welcomePromo.welcomeBonusAmount} monedas)`
+                            : 'Crear cuenta'}
+                      </span>
                     </Link>
                   </Button>
                   <Button
@@ -271,19 +444,32 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="casino-card p-4 flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-edge/30 bg-gold-light text-petrol">
-              <Smartphone className="h-5 w-5" aria-hidden="true" />
+          <div className="casino-card p-4 flex flex-col justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-edge/30 bg-gold-light text-petrol">
+                <Smartphone className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-sm font-extrabold text-petrol">
+                  Instálala en tu celular
+                </h2>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-petrol-muted">
+                  Agrégala a tu pantalla de inicio desde el menú del navegador
+                  («Instalar aplicación» o «Agregar a inicio») para abrirla a
+                  pantalla completa.
+                </p>
+              </div>
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-petrol">
-                Instálala en tu celular
-              </h2>
-              <p className="mt-1 text-xs font-medium leading-relaxed text-petrol-muted">
-                Agrégala a tu pantalla de inicio desde el menú del navegador
-                («Instalar aplicación» o «Agregar a inicio») para abrirla a
-                pantalla completa.
-              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleInstallPwa}
+              >
+                <Download className="h-4 w-4 text-forest" aria-hidden="true" />
+                <span>Instalar app en mi celular</span>
+              </Button>
             </div>
           </div>
         </section>

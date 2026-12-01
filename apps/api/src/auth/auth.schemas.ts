@@ -24,6 +24,12 @@ export const registerSchema = z
       })
       .min(8, 'La contraseña debe tener al menos 8 caracteres.')
       .max(128, 'La contraseña no puede superar 128 caracteres.'),
+    referralCode: z
+      .string()
+      .trim()
+      .max(32, 'El código de invitación no es válido.')
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val.toUpperCase() : undefined)),
   })
   // strip() ignora silenciosamente campos extra como "role" o "balance" para que
   // ningún intento de escalación de privilegios en el registro público surta efecto.

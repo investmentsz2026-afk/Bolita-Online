@@ -30,6 +30,8 @@ enum MovementType {
   PREMIO
   TRANSFERENCIA_ENVIADA
   TRANSFERENCIA_RECIBIDA
+  BONO_BIENVENIDA
+  BONO_REFERIDO
 }
 
 enum MovementStatus {
@@ -68,22 +70,28 @@ model User {
   status              UserStatus          @default(ACTIVO)
   balance             Int                 @default(0)
   reservedBalance     Int                 @default(0) @map("reserved_balance")
-  dailyRechargeLimit  Int                 @default(0) @map("daily_recharge_limit")
-  createdAt           DateTime            @default(now()) @map("created_at")
-  updatedAt           DateTime            @updatedAt @map("updated_at")
-  sessions            Session[]
-  playerMovements     Movement[]          @relation("PlayerMovements")
-  operatorMovements   Movement[]          @relation("OperatorMovements")
-  playerWithdrawals   WithdrawalRequest[] @relation("PlayerWithdrawals")
-  reservedWithdrawals WithdrawalRequest[] @relation("ReservedByWithdrawals")
-  resolvedWithdrawals WithdrawalRequest[] @relation("ResolvedByWithdrawals")
-  tickets             Ticket[]
-  sentTransfers       CoinTransfer[]      @relation("SentTransfers")
-  receivedTransfers   CoinTransfer[]      @relation("ReceivedTransfers")
-  notifications       Notification[]
+  dailyRechargeLimit   Int                 @default(0) @map("daily_recharge_limit")
+  referredById         String?             @map("referred_by_id") @db.Uuid
+  referredBy           User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals            User[]              @relation("UserReferrals")
+  welcomeBonusGranted  Boolean             @default(false) @map("welcome_bonus_granted")
+  referralBonusGranted Boolean             @default(false) @map("referral_bonus_granted")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  sessions             Session[]
+  playerMovements      Movement[]          @relation("PlayerMovements")
+  operatorMovements    Movement[]          @relation("OperatorMovements")
+  playerWithdrawals    WithdrawalRequest[] @relation("PlayerWithdrawals")
+  reservedWithdrawals  WithdrawalRequest[] @relation("ReservedByWithdrawals")
+  resolvedWithdrawals  WithdrawalRequest[] @relation("ResolvedByWithdrawals")
+  tickets              Ticket[]
+  sentTransfers        CoinTransfer[]      @relation("SentTransfers")
+  receivedTransfers    CoinTransfer[]      @relation("ReceivedTransfers")
+  notifications        Notification[]
 
   @@index([publicId])
   @@index([role, createdAt])
+  @@index([referredById])
   @@map("users")
 }
 

@@ -13,14 +13,17 @@ import {
   Ban,
   Bell,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   CircleDot,
   Clock,
   Coins,
+  Copy,
   ExternalLink,
   Gamepad2,
+  Gift,
   Headphones,
   History,
   Home,
@@ -30,6 +33,7 @@ import {
   Play,
   RefreshCw,
   Send,
+  Share2,
   Shield,
   Sliders,
   Sparkles,
@@ -55,6 +59,10 @@ import {
   PublicTableStatusResponse,
 } from '../lib/api';
 import { formatDateTime, formatShortDate } from '../lib/utils';
+import {
+  buildReferralShareMessage,
+  buildReferralShareUrl,
+} from '../lib/referral';
 import { AnimatedBackdrop } from '../components/AnimatedBackdrop';
 import { BrandLogo } from '../components/BrandLogo';
 import { CopyPlayerIdButton } from '../components/CopyPlayerIdButton';
@@ -655,6 +663,30 @@ function getMovementVisualMeta(m: PlayerMovementItem): {
       iconBgClass: 'bg-gradient-to-br from-[#FFF5CC] via-[#FFC83D] to-[#D9820B] text-[#030B1B] border-[#FFF5CC]/80 shadow-[0_0_12px_rgba(255,200,61,0.35)]',
       cardBorderClass: 'border-[#FFC83D]/55 shadow-[0_0_16px_rgba(255,200,61,0.12)]',
       IconComp: Send,
+    };
+  }
+  if (m.type === 'BONO_BIENVENIDA') {
+    return {
+      typeLabel: 'Bono de bienvenida',
+      statusLabel: 'Regalo oficial',
+      signPrefix: '+',
+      amountColor: 'text-[#FFC83D]',
+      badgeClass: 'border-[#FFF5CC]/70 bg-gradient-to-b from-[#FFF5CC] via-[#FFC83D] to-[#D9820B] text-[#030B1B]',
+      iconBgClass: 'bg-gradient-to-br from-[#FFF5CC] via-[#FFC83D] to-[#D9820B] text-[#030B1B] border-[#FFF5CC]/80 shadow-[0_0_12px_rgba(255,200,61,0.38)]',
+      cardBorderClass: 'border-[#FFC83D]/60 shadow-[0_0_18px_rgba(255,200,61,0.16)]',
+      IconComp: Gift,
+    };
+  }
+  if (m.type === 'BONO_REFERIDO') {
+    return {
+      typeLabel: 'Bono por invitación',
+      statusLabel: 'Acreditado',
+      signPrefix: '+',
+      amountColor: 'text-[#16E69A]',
+      badgeClass: 'border-[#A7F3D0]/70 bg-gradient-to-b from-[#A7F3D0] via-[#16E69A] to-[#059669] text-[#030B1B]',
+      iconBgClass: 'bg-gradient-to-br from-[#A7F3D0] via-[#16E69A] to-[#059669] text-[#030B1B] border-[#A7F3D0]/80 shadow-[0_0_12px_rgba(22,230,154,0.38)]',
+      cardBorderClass: 'border-[#16E69A]/60 shadow-[0_0_18px_rgba(22,230,154,0.16)]',
+      IconComp: Gift,
     };
   }
   if (m.type === 'TRANSFERENCIA_RECIBIDA') {
@@ -1307,13 +1339,52 @@ export const PlayerMovementsTab: React.FC = () => {
  * Perfil del jugador con estética oscura dorada y espacio exterior visible para el AnimatedBackdrop.
  */
 export const PlayerProfileTab: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, referralStats, logout } = useAuth();
   const { openSendCoinsModal, openNotificationsModal } =
     useOutletContext<PlayerOutletContextType>();
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   if (!user) return null;
+
+  const shareUrl = buildReferralShareUrl(user.publicId);
+  const shareMessage = buildReferralShareMessage(
+    user.displayName,
+    user.publicId,
+    shareUrl,
+  );
+  const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
+
+  const handleCopyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedInvite(true);
+      toast.success('¡Enlace de invitación copiado!', {
+        description:
+          'Compártelo con tus amigos para que ambos reciban 25 monedas al crear su cuenta.',
+      });
+      window.setTimeout(() => setCopiedInvite(false), 2500);
+    } catch {
+      toast.error('No se pudo copiar automáticamente. Cópialo manualmente.');
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Invitación de ${user.displayName} · Bolita Online`,
+          text: shareMessage,
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await handleCopyInviteLink();
+  };
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -1325,6 +1396,10 @@ export const PlayerProfileTab: React.FC = () => {
   const supportUrl = buildWhatsAppUrl(
     buildGeneralSupportWhatsAppMessage(user.publicId),
   );
+
+  const invitedCount = referralStats?.invitedCount ?? 0;
+  const totalReferralCoins = referralStats?.totalEarned ?? 0;
+  const recentReferrals = referralStats?.recentReferrals ?? [];
 
   return (
     <div className="px-1 py-2 sm:py-5 pb-8">
@@ -1410,7 +1485,171 @@ export const PlayerProfileTab: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Operaciones rápidas */}
+        {/* 4. Invita amigos y gana 25 monedas */}
+        <div
+          data-testid="profile-referral-section"
+          className="rounded-2xl border border-[#16E69A]/45 bg-gradient-to-br from-[#0A2B2C]/90 via-[#081F44]/95 to-[#06142E]/95 p-4 shadow-[0_0_24px_rgba(22,230,154,0.12)] space-y-3.5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#16E69A]/60 bg-[#16E69A]/20 text-[#16E69A] shadow-[0_0_12px_rgba(22,230,154,0.25)]">
+                <Gift className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-white leading-tight">
+                  Invita amigos y gana monedas
+                </h2>
+                <p className="text-[11px] font-semibold text-[#6EE7B7]">
+                  +25 monedas para ti · +25 monedas para tu amigo
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-[#FFC83D]/55 bg-[#FFC83D]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#FFC83D]">
+              Automático
+            </span>
+          </div>
+
+          <p className="text-xs font-medium text-slate-200 leading-relaxed">
+            Comparte tu enlace personal con tu nombre e ID (
+            <strong className="text-[#FFC83D] font-mono">{user.publicId}</strong>
+            ). Cuando tu amigo entre, instale la app y cree su cuenta desde tu enlace,{' '}
+            <strong className="text-[#16E69A]">
+              ambos recibirán 25 monedas gratis automáticamente
+            </strong>
+            .
+          </p>
+
+          {/* Estadísticas de referidos */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl border border-white/10 bg-[#051024]/75 p-2.5">
+              <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+                <Users className="h-3.5 w-3.5 text-[#16E69A]" />
+                <span>Amigos invitados</span>
+              </span>
+              <span
+                data-testid="profile-referral-count"
+                className="mt-1 block text-xl font-black text-white tabular-nums"
+              >
+                {invitedCount}
+              </span>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#051024]/75 p-2.5">
+              <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+                <Coins className="h-3.5 w-3.5 text-[#FFC83D]" />
+                <span>Ganado por referidos</span>
+              </span>
+              <span
+                data-testid="profile-referral-earned"
+                className="mt-1 block text-xl font-black text-[#FFC83D] tabular-nums"
+              >
+                +{totalReferralCoins}{' '}
+                <span className="text-[11px] font-bold text-slate-300">
+                  monedas
+                </span>
+              </span>
+            </div>
+          </div>
+
+          {/* Enlace personal listo para copiar */}
+          <div className="space-y-1.5">
+            <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+              Tu enlace personal de invitación ({user.displayName})
+            </span>
+            <div className="flex items-center gap-2 rounded-xl border border-[#FFC83D]/35 bg-[#040D1E] px-3 py-2">
+              <span
+                data-testid="profile-referral-link"
+                className="min-w-0 flex-1 truncate font-mono text-[11px] sm:text-xs font-bold text-[#FFF5CC]"
+              >
+                {shareUrl}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyInviteLink}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#FFC83D]/50 bg-[#FFC83D]/15 px-2.5 py-1.5 text-[11px] font-black text-[#FFC83D] hover:bg-[#FFC83D]/25 active:scale-95 transition"
+              >
+                {copiedInvite ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#16E69A]" />
+                    <span className="text-[#16E69A]">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copiar</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Botones de compartir optimizados para celular */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <Button
+              asChild
+              variant="default"
+              size="default"
+              className="w-full justify-center"
+            >
+              <a
+                href={whatsappInviteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>Compartir por WhatsApp</span>
+              </a>
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="default"
+              onClick={handleNativeShare}
+              className="w-full justify-center border-[#FFC83D]/45 text-[#FFC83D] hover:text-[#FFF5CC]"
+            >
+              <Share2 className="h-4 w-4 text-[#FFC83D]" />
+              <span>Compartir enlace</span>
+            </Button>
+          </div>
+
+          <p className="text-[11px] text-slate-300/90 leading-snug">
+            Nota: El bono por invitación (25 monedas para cada uno) reemplaza el bono de bienvenida oficial de 50 monedas.
+          </p>
+
+          {/* Lista compacta de últimos amigos invitados */}
+          {recentReferrals.length > 0 && (
+            <div className="border-t border-white/10 pt-3 space-y-2">
+              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+                Últimos amigos que se unieron con tu enlace
+              </span>
+              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                {recentReferrals.map((ref) => (
+                  <div
+                    key={ref.publicId}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#051024]/70 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-white truncate">
+                        {ref.displayName}
+                      </p>
+                      <p className="text-[10px] font-medium text-slate-300">
+                        <span className="font-mono text-[#FFC83D]">
+                          {ref.publicId}
+                        </span>{' '}
+                        · {formatShortDate(ref.createdAt)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-[#16E69A]/45 bg-[#16E69A]/15 px-2 py-0.5 text-[11px] font-black text-[#16E69A] tabular-nums">
+                      +{ref.rewardAmount}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 5. Operaciones rápidas */}
         <div className="space-y-2 border-t border-white/10 pt-3.5">
           <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
             Operaciones rápidas

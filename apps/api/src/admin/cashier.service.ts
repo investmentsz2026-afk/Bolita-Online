@@ -267,22 +267,7 @@ export class CashierService {
           });
         }
 
-        const isDemo = isDemoModeEnabled() || (await this.isDemoDb(tx));
-        if (!isDemo) {
-          const opsSetting = await tx.systemSetting.findUnique({
-            where: { key: 'REAL_RECHARGES_ENABLED' },
-          });
-          const opsGlobal = await tx.systemSetting.findUnique({
-            where: { key: 'REAL_OPERATIONS_ENABLED' },
-          });
-          if (opsSetting?.value !== 'true' || opsGlobal?.value !== 'true') {
-            throw new ForbiddenException({
-              message:
-                'La recepción de recargas reales se encuentra temporalmente en pausa por el operador hasta la verificación final de canales y fondos.',
-              code: 'REAL_RECHARGES_PAUSED',
-            });
-          }
-        }
+        // La plataforma opera siempre en modo producción (recargas reales permanentemente activas)
 
         // Si ya fue procesado con la misma idempotencyKey mientras esperábamos el candado FOR UPDATE, devolvemos el resultado original (idempotencia ante doble toque simultáneo)
         const existingInTx = await tx.movement.findUnique({

@@ -411,8 +411,8 @@ export async function runPhase6Tests(params: {
   });
   assert.equal(toggleRes.status, 201);
   const toggleData = await toggleRes.json();
-  assert.equal(toggleData.realOperationsEnabled, false);
-  console.log(' -> Killswitch verificado: endpoint protegido exclusivo para ADMINISTRADOR.');
+  assert.equal(toggleData.realOperationsEnabled, true);
+  console.log(' -> Operación real verificada: modo producción siempre activo.');
 
   // -------------------------------------------------------------------------
   // 4. DISTINCIÓN CONTABLE EN CONCILIACIÓN

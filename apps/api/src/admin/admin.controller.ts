@@ -169,9 +169,7 @@ export class AdminController {
   ) {
     const status = await this.tableService.setRealOperationsStatus(body);
     return {
-      message: status.realOperationsEnabled
-        ? 'Operaciones reales activadas por el operador.'
-        : 'Operaciones reales desactivadas/pausadas por el operador.',
+      message: 'La plataforma opera permanentemente en modo producción.',
       ...status,
     };
   }

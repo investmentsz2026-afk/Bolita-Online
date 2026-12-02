@@ -182,8 +182,6 @@ export const AdminPanelPage: React.FC = () => {
   const [exposureLimitInput, setExposureLimitInput] = useState<string>('');
   const [isUpdatingExposureLimit, setIsUpdatingExposureLimit] =
     useState<boolean>(false);
-  const [isUpdatingOpsToggle, setIsUpdatingOpsToggle] =
-    useState<boolean>(false);
 
   // --- Estado de OPERACIÓN Y CONCILIACIÓN PARA EDY (Fase 5 · exclusivo ADMINISTRADOR) ---
   const [opsSummary, setOpsSummary] =
@@ -523,28 +521,6 @@ export const AdminPanelPage: React.FC = () => {
       );
     } finally {
       setIsUpdatingExposureLimit(false);
-    }
-  };
-
-  const handleToggleRealOperations = async (targetState: boolean) => {
-    setIsUpdatingOpsToggle(true);
-    try {
-      const res = await apiRequest<{
-        message: string;
-        realOperationsEnabled: boolean;
-      }>('/admin/operations-toggle', {
-        method: 'POST',
-        body: JSON.stringify({ realOperationsEnabled: targetState }),
-      });
-      toast.success(res.message);
-      loadRoundSummary(selectedRoundCodeFilter);
-      loadOperationsSummary(opsDateFilter);
-    } catch (err: any) {
-      toast.error(
-        err?.message || 'Error al actualizar el estado de operaciones.',
-      );
-    } finally {
-      setIsUpdatingOpsToggle(false);
     }
   };
 
@@ -2190,48 +2166,31 @@ export const AdminPanelPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Control Explícito de Operaciones Reales en Producción (Killswitch · Fase 6) */}
+                  {/* Indicador informativo permanente de Modo Producción (solo lectura) */}
                   <div
                     data-testid="admin-real-operations-card"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/15 p-3.5 text-amber-200"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#16E69A]/45 bg-gradient-to-br from-[#0A2D2B]/90 via-[#081F44]/95 to-[#06142E]/95 p-4 shadow-[0_0_22px_rgba(22,230,154,0.12)]"
                   >
-                    <div className="space-y-0.5 min-w-[240px] flex-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                        Control de Operación Real (Producción)
-                      </span>
-                      <h3 className="text-xs font-extrabold text-petrol">
-                        Estado:{' '}
-                        {roundSummary?.realOperations?.realOperationsEnabled
-                          ? 'ACTIVADA (Apuestas y recargas en curso)'
-                          : 'DESACTIVADA · Modo Seguro para Revisión de Edy'}
-                      </h3>
-                      <p className="text-[11px] font-medium text-amber-300/85">
-                        {roundSummary?.realOperations?.realOperationsEnabled
-                          ? 'Las apuestas y recargas reales están habilitadas para los jugadores.'
-                          : 'La operación real permanece en pausa hasta que Edy confirme mercado autorizado, canal de transferencias y fondo de premios.'}
-                      </p>
+                    <div className="flex items-start gap-3 min-w-[240px] flex-1">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#16E69A]/55 bg-[#16E69A]/15 text-[#16E69A] shadow-[0_0_12px_rgba(22,230,154,0.22)]">
+                        <ShieldCheck className="h-5 w-5" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#16E69A]">
+                          Entorno del Sistema
+                        </span>
+                        <h3 className="text-sm font-black text-white">
+                          Sistema en Modo Producción
+                        </h3>
+                        <p className="text-[11px] font-medium text-slate-200 leading-relaxed">
+                          La operación real está activa de forma permanente. Apuestas, recargas, retiros y cierres automáticos funcionan en vivo sin pausa.
+                        </p>
+                      </div>
                     </div>
-                    <Button
-                      type="button"
-                      variant={
-                        roundSummary?.realOperations?.realOperationsEnabled
-                          ? 'danger'
-                          : 'default'
-                      }
-                      size="sm"
-                      disabled={isUpdatingOpsToggle}
-                      onClick={() =>
-                        handleToggleRealOperations(
-                          !roundSummary?.realOperations?.realOperationsEnabled,
-                        )
-                      }
-                    >
-                      {isUpdatingOpsToggle
-                        ? 'Actualizando...'
-                        : roundSummary?.realOperations?.realOperationsEnabled
-                        ? 'Pausar Operación Real'
-                        : 'Habilitar Operación Real'}
-                    </Button>
+                    <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#16E69A]/60 bg-[#16E69A]/15 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[#16E69A] shadow-[0_0_14px_rgba(22,230,154,0.2)]">
+                      <span className="h-2 w-2 rounded-full bg-[#16E69A] animate-pulse" />
+                      En Producción · 24/7
+                    </span>
                   </div>
 
                   {/* 1. MONITOR DE CIERRE AUTOMÁTICO, RONDAS VENCIDAS PENDIENTES E INCIDENCIAS */}

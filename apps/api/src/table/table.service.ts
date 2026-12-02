@@ -230,47 +230,22 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Control explícito del operador (Killswitch de producción · Fase 6):
-   * Mantiene la apertura de apuestas y recargas reales bajo control de Edy.
+   * Estado de operación en producción:
+   * La plataforma opera permanentemente en modo producción (apuestas y recargas siempre activas).
    */
-  async getRealOperationsStatus(client?: any): Promise<{
+  async getRealOperationsStatus(_client?: any): Promise<{
     realOperationsEnabled: boolean;
     realBetsEnabled: boolean;
     realRechargesEnabled: boolean;
   }> {
-    const prismaClient = client || this.prisma;
-    try {
-      const [opsSetting, betsSetting, rechargesSetting] = await Promise.all([
-        prismaClient.systemSetting.findUnique({
-          where: { key: 'REAL_OPERATIONS_ENABLED' },
-        }),
-        prismaClient.systemSetting.findUnique({
-          where: { key: 'REAL_BETS_ENABLED' },
-        }),
-        prismaClient.systemSetting.findUnique({
-          where: { key: 'REAL_RECHARGES_ENABLED' },
-        }),
-      ]);
-      const realOperationsEnabled = opsSetting?.value === 'true';
-      const realBetsEnabled =
-        realOperationsEnabled && betsSetting?.value === 'true';
-      const realRechargesEnabled =
-        realOperationsEnabled && rechargesSetting?.value === 'true';
-      return {
-        realOperationsEnabled,
-        realBetsEnabled,
-        realRechargesEnabled,
-      };
-    } catch {
-      return {
-        realOperationsEnabled: false,
-        realBetsEnabled: false,
-        realRechargesEnabled: false,
-      };
-    }
+    return {
+      realOperationsEnabled: true,
+      realBetsEnabled: true,
+      realRechargesEnabled: true,
+    };
   }
 
-  async setRealOperationsStatus(input: {
+  async setRealOperationsStatus(_input: {
     realOperationsEnabled: boolean;
     realBetsEnabled?: boolean;
     realRechargesEnabled?: boolean;
@@ -279,54 +254,40 @@ export class TableService implements OnModuleInit, OnModuleDestroy {
     realBetsEnabled: boolean;
     realRechargesEnabled: boolean;
   }> {
-    const opsVal = input.realOperationsEnabled ? 'true' : 'false';
-    const betsVal =
-      input.realBetsEnabled !== undefined
-        ? input.realBetsEnabled
-          ? 'true'
-          : 'false'
-        : opsVal;
-    const rechargesVal =
-      input.realRechargesEnabled !== undefined
-        ? input.realRechargesEnabled
-          ? 'true'
-          : 'false'
-        : opsVal;
-
     await Promise.all([
       this.prisma.systemSetting.upsert({
         where: { key: 'REAL_OPERATIONS_ENABLED' },
         create: {
           key: 'REAL_OPERATIONS_ENABLED',
-          value: opsVal,
-          description: 'Habilitar operaciones reales',
+          value: 'true',
+          description: 'Operación real permanente en producción',
         },
-        update: { value: opsVal },
+        update: { value: 'true' },
       }),
       this.prisma.systemSetting.upsert({
         where: { key: 'REAL_BETS_ENABLED' },
         create: {
           key: 'REAL_BETS_ENABLED',
-          value: betsVal,
-          description: 'Habilitar apuestas reales',
+          value: 'true',
+          description: 'Apuestas reales siempre activas en producción',
         },
-        update: { value: betsVal },
+        update: { value: 'true' },
       }),
       this.prisma.systemSetting.upsert({
         where: { key: 'REAL_RECHARGES_ENABLED' },
         create: {
           key: 'REAL_RECHARGES_ENABLED',
-          value: rechargesVal,
-          description: 'Habilitar recargas reales',
+          value: 'true',
+          description: 'Recargas reales siempre activas en producción',
         },
-        update: { value: rechargesVal },
+        update: { value: 'true' },
       }),
     ]);
 
     return {
-      realOperationsEnabled: opsVal === 'true',
-      realBetsEnabled: betsVal === 'true',
-      realRechargesEnabled: rechargesVal === 'true',
+      realOperationsEnabled: true,
+      realBetsEnabled: true,
+      realRechargesEnabled: true,
     };
   }
 

@@ -60,6 +60,7 @@ export const RegisterPage: React.FC = () => {
     publicId: string;
     displayName: string;
     bonusAmount: number;
+    bonusAvailable: boolean;
   } | null>(null);
   const [welcomePromo, setWelcomePromo] = useState<WelcomePromoResponse | null>(
     null,
@@ -89,7 +90,8 @@ export const RegisterPage: React.FC = () => {
             setReferrerInfo({
               publicId: res.referrer.publicId,
               displayName: res.referrer.displayName,
-              bonusAmount: res.bonusAmount || 25,
+              bonusAmount: res.bonusAmount || 20,
+              bonusAvailable: res.bonusAvailable !== false,
             });
             setIsCheckingPromo(false);
           } else {
@@ -251,14 +253,24 @@ export const RegisterPage: React.FC = () => {
                     <span className="font-mono font-black text-[#FFC83D]">
                       {referrerInfo.publicId}
                     </span>{' '}
-                    · Al crear tu cuenta,{' '}
-                    <strong className="text-[#16E69A]">
-                      tú y {referrerInfo.displayName} recibirán +{referrerInfo.bonusAmount} monedas
-                    </strong>{' '}
-                    automáticamente.
+                    {referrerInfo.bonusAvailable ? (
+                      <>
+                        · Al crear tu cuenta,{' '}
+                        <strong className="text-[#16E69A]">
+                          tú y {referrerInfo.displayName} recibirán +{referrerInfo.bonusAmount} monedas
+                        </strong>{' '}
+                        automáticamente.
+                      </>
+                    ) : (
+                      <>
+                        · Este enlace ya completó sus 3 compartidas con bono; puedes crear tu cuenta normalmente sin bono adicional.
+                      </>
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-slate-300">
-                    Este bono por invitación reemplaza el bono de bienvenida oficial de 50 monedas.
+                    {referrerInfo.bonusAvailable
+                      ? 'Este bono por invitación reemplaza el bono de bienvenida oficial de 20 monedas.'
+                      : 'Las cuentas creadas desde enlaces compartidos no aplican al bono oficial de los primeros 200.'}
                   </p>
                 </div>
               </div>

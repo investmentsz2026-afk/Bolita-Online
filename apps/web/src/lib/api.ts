@@ -206,7 +206,11 @@ export interface StaffMovementItem extends PlayerMovementItem {
 
 export interface ReferralStats {
   invitedCount: number;
+  rewardedCount: number;
+  maxRewardedInvites: number;
+  remainingRewardSlots: number;
   totalEarned: number;
+  maxTotalReward: number;
   bonusPerReferral: number;
   recentReferrals: Array<{
     publicId: string;
@@ -232,6 +236,7 @@ export interface WelcomePromoResponse {
   remainingSlots: number;
   isActive: boolean;
   referralBonusAmount: number;
+  referralMaxRewardedInvites?: number;
 }
 
 export interface ReferralLookupResponse {
@@ -241,6 +246,9 @@ export interface ReferralLookupResponse {
     displayName: string;
   } | null;
   bonusAmount: number;
+  bonusAvailable?: boolean;
+  remainingRewardSlots?: number;
+  maxRewardedInvites?: number;
 }
 
 export interface AuthMeResponse {

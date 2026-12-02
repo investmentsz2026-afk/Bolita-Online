@@ -1362,7 +1362,7 @@ export const PlayerProfileTab: React.FC = () => {
       setCopiedInvite(true);
       toast.success('¡Enlace de invitación copiado!', {
         description:
-          'Compártelo con tus amigos para que ambos reciban 25 monedas al crear su cuenta.',
+          'Compártelo con tus amigos para que ambos reciban 20 monedas (hasta 3 recompensas = 60 monedas).',
       });
       window.setTimeout(() => setCopiedInvite(false), 2500);
     } catch {
@@ -1398,8 +1398,13 @@ export const PlayerProfileTab: React.FC = () => {
   );
 
   const invitedCount = referralStats?.invitedCount ?? 0;
+  const rewardedCount = referralStats?.rewardedCount ?? 0;
+  const maxRewardedInvites = referralStats?.maxRewardedInvites ?? 3;
+  const maxTotalReward = referralStats?.maxTotalReward ?? 60;
+  const bonusPerReferral = referralStats?.bonusPerReferral ?? 20;
   const totalReferralCoins = referralStats?.totalEarned ?? 0;
   const recentReferrals = referralStats?.recentReferrals ?? [];
+  const referralRewardLimitReached = rewardedCount >= maxRewardedInvites;
 
   return (
     <div className="px-1 py-2 sm:py-5 pb-8">
@@ -1485,7 +1490,7 @@ export const PlayerProfileTab: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Invita amigos y gana 25 monedas */}
+        {/* 4. Invita amigos y gana 20 monedas (máx. 3 compartidas = 60 monedas) */}
         <div
           data-testid="profile-referral-section"
           className="rounded-2xl border border-[#16E69A]/45 bg-gradient-to-br from-[#0A2B2C]/90 via-[#081F44]/95 to-[#06142E]/95 p-4 shadow-[0_0_24px_rgba(22,230,154,0.12)] space-y-3.5"
@@ -1500,23 +1505,44 @@ export const PlayerProfileTab: React.FC = () => {
                   Invita amigos y gana monedas
                 </h2>
                 <p className="text-[11px] font-semibold text-[#6EE7B7]">
-                  +25 monedas para ti · +25 monedas para tu amigo
+                  +{bonusPerReferral} monedas para ti · +{bonusPerReferral} para tu amigo (máx. {maxRewardedInvites} amigos = {maxTotalReward})
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-[#FFC83D]/55 bg-[#FFC83D]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#FFC83D]">
-              Automático
+            <span
+              className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider tabular-nums ${
+                referralRewardLimitReached
+                  ? 'border-slate-400/50 bg-slate-700/60 text-slate-200'
+                  : 'border-[#FFC83D]/55 bg-[#FFC83D]/15 text-[#FFC83D]'
+              }`}
+            >
+              {rewardedCount}/{maxRewardedInvites} bonos
             </span>
           </div>
 
           <p className="text-xs font-medium text-slate-200 leading-relaxed">
-            Comparte tu enlace personal con tu nombre e ID (
-            <strong className="text-[#FFC83D] font-mono">{user.publicId}</strong>
-            ). Cuando tu amigo entre, instale la app y cree su cuenta desde tu enlace,{' '}
-            <strong className="text-[#16E69A]">
-              ambos recibirán 25 monedas gratis automáticamente
-            </strong>
-            .
+            {referralRewardLimitReached ? (
+              <>
+                ¡Completaste tus{' '}
+                <strong className="text-[#FFC83D]">
+                  {maxTotalReward} monedas ({maxRewardedInvites} de {maxRewardedInvites} compartidas)
+                </strong>
+                ! Puedes seguir compartiendo tu enlace personal (
+                <strong className="text-[#FFC83D] font-mono">{user.publicId}</strong>
+                ) para invitar más amigos, aunque ya no entregará monedas adicionales.
+              </>
+            ) : (
+              <>
+                Comparte tu enlace personal con tu nombre e ID (
+                <strong className="text-[#FFC83D] font-mono">{user.publicId}</strong>
+                ). En tus primeras{' '}
+                <strong className="text-white">{maxRewardedInvites} compartidas</strong>,{' '}
+                <strong className="text-[#16E69A]">
+                  ambos recibirán {bonusPerReferral} monedas gratis automáticamente
+                </strong>{' '}
+                (hasta <strong className="text-[#FFC83D]">{maxTotalReward} monedas</strong> en total). Luego podrás seguir compartiendo tu enlace sin recompensa adicional.
+              </>
+            )}
           </p>
 
           {/* Estadísticas de referidos */}
@@ -1530,7 +1556,10 @@ export const PlayerProfileTab: React.FC = () => {
                 data-testid="profile-referral-count"
                 className="mt-1 block text-xl font-black text-white tabular-nums"
               >
-                {invitedCount}
+                {invitedCount}{' '}
+                <span className="text-[11px] font-bold text-slate-300">
+                  ({rewardedCount}/{maxRewardedInvites} con bono)
+                </span>
               </span>
             </div>
             <div className="rounded-xl border border-white/10 bg-[#051024]/75 p-2.5">
@@ -1544,7 +1573,7 @@ export const PlayerProfileTab: React.FC = () => {
               >
                 +{totalReferralCoins}{' '}
                 <span className="text-[11px] font-bold text-slate-300">
-                  monedas
+                  / {maxTotalReward} monedas
                 </span>
               </span>
             </div>
@@ -1613,7 +1642,7 @@ export const PlayerProfileTab: React.FC = () => {
           </div>
 
           <p className="text-[11px] text-slate-300/90 leading-snug">
-            Nota: El bono por invitación (25 monedas para cada uno) reemplaza el bono de bienvenida oficial de 50 monedas.
+            Nota: La recompensa por invitación ({bonusPerReferral} monedas para cada uno, máx. {maxRewardedInvites} compartidas = {maxTotalReward} monedas) reemplaza el bono de bienvenida oficial de 20 monedas.
           </p>
 
           {/* Lista compacta de últimos amigos invitados */}
@@ -1639,9 +1668,15 @@ export const PlayerProfileTab: React.FC = () => {
                         · {formatShortDate(ref.createdAt)}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full border border-[#16E69A]/45 bg-[#16E69A]/15 px-2 py-0.5 text-[11px] font-black text-[#16E69A] tabular-nums">
-                      +{ref.rewardAmount}
-                    </span>
+                    {ref.rewardAmount > 0 ? (
+                      <span className="shrink-0 rounded-full border border-[#16E69A]/45 bg-[#16E69A]/15 px-2 py-0.5 text-[11px] font-black text-[#16E69A] tabular-nums">
+                        +{ref.rewardAmount}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-full border border-slate-500/40 bg-slate-700/40 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                        Sin bono
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

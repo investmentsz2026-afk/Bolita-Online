@@ -23,9 +23,10 @@ import { LoginInput, RegisterInput } from './auth.schemas';
 export const SESSION_COOKIE_NAME = 'bolita_sid';
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 días
 
-export const WELCOME_BONUS_AMOUNT = 50;
+export const WELCOME_BONUS_AMOUNT = 20;
 export const WELCOME_BONUS_MAX_USERS = 200;
-export const REFERRAL_BONUS_AMOUNT = 25;
+export const REFERRAL_BONUS_AMOUNT = 20;
+export const REFERRAL_MAX_REWARDED_INVITES = 3;
 
 export interface RegistrationBonusInfo {
   type: 'WELCOME' | 'REFERRAL';
@@ -38,7 +39,11 @@ export interface RegistrationBonusInfo {
 
 export interface ReferralStatsDto {
   invitedCount: number;
+  rewardedCount: number;
+  maxRewardedInvites: number;
+  remainingRewardSlots: number;
   totalEarned: number;
+  maxTotalReward: number;
   bonusPerReferral: number;
   recentReferrals: Array<{
     publicId: string;
@@ -121,7 +126,7 @@ export class AuthService {
   }
 
   /**
-   * Estado público del bono de bienvenida oficial (50 monedas para los primeros 200 registros sin referido).
+   * Estado público del bono de bienvenida oficial (20 monedas para los primeros 200 registros sin referido).
    */
   async getWelcomePromoStatus() {
     const claimedCount = await this.prisma.user.count({
@@ -135,6 +140,7 @@ export class AuthService {
       remainingSlots,
       isActive: remainingSlots > 0,
       referralBonusAmount: REFERRAL_BONUS_AMOUNT,
+      referralMaxRewardedInvites: REFERRAL_MAX_REWARDED_INVITES,
     };
   }
 
@@ -148,6 +154,9 @@ export class AuthService {
         valid: false,
         referrer: null,
         bonusAmount: REFERRAL_BONUS_AMOUNT,
+        bonusAvailable: false,
+        remainingRewardSlots: 0,
+        maxRewardedInvites: REFERRAL_MAX_REWARDED_INVITES,
       };
     }
 
@@ -157,6 +166,7 @@ export class AuthService {
         status: UserStatus.ACTIVO,
       },
       select: {
+        id: true,
         publicId: true,
         displayName: true,
       },
@@ -167,8 +177,22 @@ export class AuthService {
         valid: false,
         referrer: null,
         bonusAmount: REFERRAL_BONUS_AMOUNT,
+        bonusAvailable: false,
+        remainingRewardSlots: 0,
+        maxRewardedInvites: REFERRAL_MAX_REWARDED_INVITES,
       };
     }
+
+    const rewardedCount = await this.prisma.user.count({
+      where: {
+        referredById: referrer.id,
+        referralBonusGranted: true,
+      },
+    });
+    const remainingRewardSlots = Math.max(
+      0,
+      REFERRAL_MAX_REWARDED_INVITES - rewardedCount,
+    );
 
     return {
       valid: true,
@@ -177,6 +201,9 @@ export class AuthService {
         displayName: referrer.displayName,
       },
       bonusAmount: REFERRAL_BONUS_AMOUNT,
+      bonusAvailable: remainingRewardSlots > 0,
+      remainingRewardSlots,
+      maxRewardedInvites: REFERRAL_MAX_REWARDED_INVITES,
     };
   }
 
@@ -184,7 +211,12 @@ export class AuthService {
    * Estadísticas de invitaciones del jugador autenticado para su Perfil.
    */
   async getUserReferralStats(userId: string): Promise<ReferralStatsDto> {
-    const [invitedCount, recent] = await Promise.all([
+    const [invitedCount, rewardedCount, recent] = await Promise.all([
+      this.prisma.user.count({
+        where: {
+          referredById: userId,
+        },
+      }),
       this.prisma.user.count({
         where: {
           referredById: userId,
@@ -194,27 +226,36 @@ export class AuthService {
       this.prisma.user.findMany({
         where: {
           referredById: userId,
-          referralBonusGranted: true,
         },
         select: {
           publicId: true,
           displayName: true,
           createdAt: true,
+          referralBonusGranted: true,
         },
         orderBy: { createdAt: 'desc' },
         take: 15,
       }),
     ]);
 
+    const remainingRewardSlots = Math.max(
+      0,
+      REFERRAL_MAX_REWARDED_INVITES - rewardedCount,
+    );
+
     return {
       invitedCount,
-      totalEarned: invitedCount * REFERRAL_BONUS_AMOUNT,
+      rewardedCount,
+      maxRewardedInvites: REFERRAL_MAX_REWARDED_INVITES,
+      remainingRewardSlots,
+      totalEarned: rewardedCount * REFERRAL_BONUS_AMOUNT,
+      maxTotalReward: REFERRAL_MAX_REWARDED_INVITES * REFERRAL_BONUS_AMOUNT,
       bonusPerReferral: REFERRAL_BONUS_AMOUNT,
       recentReferrals: recent.map((r) => ({
         publicId: r.publicId,
         displayName: r.displayName,
         createdAt: r.createdAt.toISOString(),
-        rewardAmount: REFERRAL_BONUS_AMOUNT,
+        rewardAmount: r.referralBonusGranted ? REFERRAL_BONUS_AMOUNT : 0,
       })),
     };
   }
@@ -222,10 +263,12 @@ export class AuthService {
   /**
    * Registro público: crea SIEMPRE cuentas con rol JUGADOR y estado ACTIVO.
    * - Si viene con enlace de invitación (referralCode válido):
-   *     NO otorga el bono de 50 monedas de los primeros 200;
-   *     otorga +25 monedas al invitado y +25 monedas al jugador que compartió el enlace.
+   *     NO otorga el bono de 20 monedas de los primeros 200;
+   *     otorga +20 monedas al invitado y +20 monedas al jugador que compartió el enlace
+   *     únicamente hasta las primeras 3 compartidas exitosas (máx. 60 monedas en total).
+   *     A partir del 4.º registro con ese enlace, sigue permitiendo registrarse pero ya no otorga monedas.
    * - Si se registra desde el enlace oficial (sin referralCode):
-   *     otorga +50 monedas de bienvenida automáticamente solo a los primeros 200 usuarios.
+   *     otorga +20 monedas de bienvenida automáticamente solo a los primeros 200 usuarios.
    */
   async registerPlayer(
     input: RegisterInput,
@@ -267,7 +310,7 @@ export class AuthService {
         });
       }
 
-      // 1) Registro mediante enlace compartido de referido -> +25 para ambos (SIN bono oficial de 50)
+      // 1) Registro mediante enlace compartido de referido -> +20 para ambos (máx. 3 compartidas = 60 monedas; SIN bono oficial de 200)
       if (input.referralCode) {
         const referrerCandidate = await tx.user.findFirst({
           where: {
@@ -289,7 +332,7 @@ export class AuthService {
           });
         }
 
-        // Bloquear fila del referente para actualizar su saldo con precisión contable
+        // Bloquear fila del referente para actualizar su saldo y validar el tope de 3 recompensas con precisión atómica
         const lockedReferrers = await tx.$queryRaw<
           Array<{
             id: string;
@@ -309,6 +352,16 @@ export class AuthService {
           });
         }
 
+        const referrerRewardedCount = await tx.user.count({
+          where: {
+            referredById: referrer.id,
+            referralBonusGranted: true,
+          },
+        });
+
+        const eligibleForReferralReward =
+          referrerRewardedCount < REFERRAL_MAX_REWARDED_INVITES;
+
         const newUser = await tx.user.create({
           data: {
             publicId,
@@ -317,97 +370,106 @@ export class AuthService {
             passwordHash,
             role: UserRole.JUGADOR,
             status: UserStatus.ACTIVO,
-            balance: REFERRAL_BONUS_AMOUNT,
+            balance: eligibleForReferralReward ? REFERRAL_BONUS_AMOUNT : 0,
             reservedBalance: 0,
             dailyRechargeLimit: 0,
             referredById: referrer.id,
             welcomeBonusGranted: false,
-            referralBonusGranted: true,
+            referralBonusGranted: eligibleForReferralReward,
           },
         });
 
-        const referrerBalanceBefore = referrer.balance;
-        const referrerBalanceAfter = referrerBalanceBefore + REFERRAL_BONUS_AMOUNT;
+        if (eligibleForReferralReward) {
+          const referrerBalanceBefore = referrer.balance;
+          const referrerBalanceAfter =
+            referrerBalanceBefore + REFERRAL_BONUS_AMOUNT;
 
-        await tx.user.update({
-          where: { id: referrer.id },
-          data: { balance: referrerBalanceAfter },
-        });
+          await tx.user.update({
+            where: { id: referrer.id },
+            data: { balance: referrerBalanceAfter },
+          });
 
-        // Movimiento de +25 monedas para el nuevo jugador invitado
-        await tx.movement.create({
-          data: {
-            playerId: newUser.id,
-            operatorId: referrer.id,
-            type: MovementType.BONO_REFERIDO,
-            status: MovementStatus.CONFIRMADO,
-            concept: `Bono por invitación de ${referrer.display_name} (${referrer.public_id})`,
-            amount: REFERRAL_BONUS_AMOUNT,
-            balanceBefore: 0,
-            balanceAfter: REFERRAL_BONUS_AMOUNT,
-            reservedBefore: 0,
-            reservedAfter: 0,
-            reference: `REF-INV-${newUser.publicId}`,
-            reason: `Registro mediante enlace compartido por ${referrer.public_id}`,
-            idempotencyKey: `ref-bonus-invitee-${newUser.id}`,
-            operationDay,
-          },
-        });
-
-        // Movimiento de +25 monedas para el jugador que compartió el enlace
-        await tx.movement.create({
-          data: {
-            playerId: referrer.id,
-            operatorId: newUser.id,
-            type: MovementType.BONO_REFERIDO,
-            status: MovementStatus.CONFIRMADO,
-            concept: `Bono por invitar a ${newUser.displayName} (${newUser.publicId})`,
-            amount: REFERRAL_BONUS_AMOUNT,
-            balanceBefore: referrerBalanceBefore,
-            balanceAfter: referrerBalanceAfter,
-            reservedBefore: referrer.reserved_balance,
-            reservedAfter: referrer.reserved_balance,
-            reference: `REF-GAN-${newUser.publicId}`,
-            reason: `Tu amigo ${newUser.displayName} se unió desde tu enlace`,
-            idempotencyKey: `ref-bonus-referrer-${referrer.id}-${newUser.id}`,
-            operationDay,
-          },
-        });
-
-        // Notificaciones automáticas para ambos jugadores
-        await tx.notification.createMany({
-          data: [
-            {
-              userId: newUser.id,
-              type: 'REFERRAL_BONUS',
-              title: '¡Recibiste 25 monedas por invitación!',
-              message: `Te registraste desde el enlace de ${referrer.display_name} (${referrer.public_id}). Ya tienes ${REFERRAL_BONUS_AMOUNT} monedas disponibles para jugar.`,
+          // Movimiento de +20 monedas para el nuevo jugador invitado
+          await tx.movement.create({
+            data: {
+              playerId: newUser.id,
+              operatorId: referrer.id,
+              type: MovementType.BONO_REFERIDO,
+              status: MovementStatus.CONFIRMADO,
+              concept: `Bono por invitación de ${referrer.display_name} (${referrer.public_id})`,
               amount: REFERRAL_BONUS_AMOUNT,
-              linkUrl: '/panel/movimientos',
+              balanceBefore: 0,
+              balanceAfter: REFERRAL_BONUS_AMOUNT,
+              reservedBefore: 0,
+              reservedAfter: 0,
+              reference: `REF-INV-${newUser.publicId}`,
+              reason: `Registro mediante enlace compartido por ${referrer.public_id}`,
+              idempotencyKey: `ref-bonus-invitee-${newUser.id}`,
+              operationDay,
             },
-            {
-              userId: referrer.id,
-              type: 'REFERRAL_BONUS',
-              title: '¡Ganaste 25 monedas por invitar!',
-              message: `Tu amigo ${newUser.displayName} (${newUser.publicId}) se registró desde tu enlace compartido. Se acreditaron ${REFERRAL_BONUS_AMOUNT} monedas a tu saldo.`,
-              amount: REFERRAL_BONUS_AMOUNT,
-              linkUrl: '/panel/perfil',
-            },
-          ],
-        });
+          });
 
+          // Movimiento de +20 monedas para el jugador que compartió el enlace
+          await tx.movement.create({
+            data: {
+              playerId: referrer.id,
+              operatorId: newUser.id,
+              type: MovementType.BONO_REFERIDO,
+              status: MovementStatus.CONFIRMADO,
+              concept: `Bono por invitar a ${newUser.displayName} (${newUser.publicId})`,
+              amount: REFERRAL_BONUS_AMOUNT,
+              balanceBefore: referrerBalanceBefore,
+              balanceAfter: referrerBalanceAfter,
+              reservedBefore: referrer.reserved_balance,
+              reservedAfter: referrer.reserved_balance,
+              reference: `REF-GAN-${newUser.publicId}`,
+              reason: `Tu amigo ${newUser.displayName} se unió desde tu enlace (${referrerRewardedCount + 1}/${REFERRAL_MAX_REWARDED_INVITES})`,
+              idempotencyKey: `ref-bonus-referrer-${referrer.id}-${newUser.id}`,
+              operationDay,
+            },
+          });
+
+          // Notificaciones automáticas para ambos jugadores
+          await tx.notification.createMany({
+            data: [
+              {
+                userId: newUser.id,
+                type: 'REFERRAL_BONUS',
+                title: `¡Recibiste ${REFERRAL_BONUS_AMOUNT} monedas por invitación!`,
+                message: `Te registraste desde el enlace de ${referrer.display_name} (${referrer.public_id}). Ya tienes ${REFERRAL_BONUS_AMOUNT} monedas disponibles para jugar.`,
+                amount: REFERRAL_BONUS_AMOUNT,
+                linkUrl: '/panel/movimientos',
+              },
+              {
+                userId: referrer.id,
+                type: 'REFERRAL_BONUS',
+                title: `¡Ganaste ${REFERRAL_BONUS_AMOUNT} monedas por invitar!`,
+                message: `Tu amigo ${newUser.displayName} (${newUser.publicId}) se registró desde tu enlace compartido (${referrerRewardedCount + 1} de ${REFERRAL_MAX_REWARDED_INVITES}). Se acreditaron ${REFERRAL_BONUS_AMOUNT} monedas a tu saldo.`,
+                amount: REFERRAL_BONUS_AMOUNT,
+                linkUrl: '/panel/perfil',
+              },
+            ],
+          });
+
+          return {
+            user: newUser,
+            bonus: {
+              type: 'REFERRAL',
+              amount: REFERRAL_BONUS_AMOUNT,
+              referrerName: referrer.display_name,
+              referrerPublicId: referrer.public_id,
+            },
+          };
+        }
+
+        // A partir del 4.º invitado con este enlace: se vincula al referente pero ya no entrega monedas
         return {
           user: newUser,
-          bonus: {
-            type: 'REFERRAL',
-            amount: REFERRAL_BONUS_AMOUNT,
-            referrerName: referrer.display_name,
-            referrerPublicId: referrer.public_id,
-          },
+          bonus: null,
         };
       }
 
-      // 2) Registro directo desde enlace oficial -> Bono de 50 monedas solo para los primeros 200 usuarios
+      // 2) Registro directo desde enlace oficial -> Bono de 20 monedas solo para los primeros 200 usuarios
       const claimedWelcomeCount = await tx.user.count({
         where: { welcomeBonusGranted: true },
       });
@@ -458,7 +520,7 @@ export class AuthService {
           data: {
             userId: newUser.id,
             type: 'WELCOME_BONUS',
-            title: '¡Bono de bienvenida de 50 monedas!',
+            title: `¡Bono de bienvenida de ${WELCOME_BONUS_AMOUNT} monedas!`,
             message: `¡Bienvenido a Bolita Online! Por ser parte de los primeros ${WELCOME_BONUS_MAX_USERS} usuarios oficiales recibiste ${WELCOME_BONUS_AMOUNT} monedas gratis.`,
             amount: WELCOME_BONUS_AMOUNT,
             linkUrl: '/panel/mesa',

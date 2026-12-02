@@ -171,54 +171,94 @@ async function runTests() {
 
     assert.equal(regData.user.role, 'JUGADOR');
     assert.equal(regData.user.reservedBalance, 0);
-    // Protección contra escalación de saldo (no debe tomar 50000), y otorga bono de bienvenida oficial de 50 monedas (primeros 200)
-    assert.equal(regData.user.balance, 50, 'El registro oficial dentro de los primeros 200 recibe bono de bienvenida de 50 monedas');
+    // Protección contra escalación de saldo (no debe tomar 50000), y otorga bono de bienvenida oficial de 20 monedas (primeros 200)
+    assert.equal(regData.user.balance, 20, 'El registro oficial dentro de los primeros 200 recibe bono de bienvenida de 20 monedas');
     assert.equal(regData.bonus?.type, 'WELCOME');
-    assert.equal(regData.bonus?.amount, 50);
+    assert.equal(regData.bonus?.amount, 20);
 
     // =========================================================================
-    // VERIFICACIÓN DE BONO POR REFERIDO (25 + 25, SIN BONO OFICIAL DE 50)
+    // VERIFICACIÓN DE BONO POR REFERIDO (20 + 20, MÁX. 3 COMPARTIDAS = 60 MONEDAS)
     // =========================================================================
-    console.log('\n[Bonos y Referidos] Verificando lookup público de referido y bono 25+25 sin duplicar bono de 50...');
+    console.log('\n[Bonos y Referidos] Verificando lookup público de referido, bono 20+20 y tope de 3 compartidas (60 monedas)...');
     const refLookupRes = await fetch(
       `${apiBase}/auth/referral/${encodeURIComponent(playerPublicId)}`,
     );
     assert.equal(refLookupRes.status, 200);
     const refLookup: any = await refLookupRes.json();
     assert.equal(refLookup.valid, true);
+    assert.equal(refLookup.bonusAmount, 20);
+    assert.equal(refLookup.bonusAvailable, true);
+    assert.equal(refLookup.remainingRewardSlots, 3);
     assert.equal(refLookup.referrer.publicId, playerPublicId);
     assert.equal(refLookup.referrer.displayName, 'Jugador Prueba Fase 2');
     assert.equal(refLookup.referrer.email, undefined, 'No debe exponer correo del referente');
 
-    const invitedEmail = `invitado.ref.${suffix}@bolita.test`;
-    const invitedRes = await fetch(`${apiBase}/auth/register`, {
+    // Registrar 3 amigos con el enlace compartido (cada uno da +20 al amigo y +20 al referente = +60 total)
+    let lastInvitedPublicId = '';
+    for (let idx = 1; idx <= 3; idx++) {
+      const invRes = await fetch(`${apiBase}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'bolita-web',
+        },
+        body: JSON.stringify({
+          displayName: `Amigo Invitado ${idx}`,
+          email: `invitado.ref.${idx}.${suffix}@bolita.test`,
+          password: playerPassword,
+          referralCode: playerPublicId,
+        }),
+      });
+      assert.equal(invRes.status, 201);
+      const invData: any = await invRes.json();
+      createdUserIds.push(invData.user.id);
+      lastInvitedPublicId = invData.user.publicId;
+
+      assert.equal(invData.user.balance, 20, `El invitado #${idx} debe recibir 20 monedas por referido`);
+      assert.equal(invData.bonus?.type, 'REFERRAL');
+      assert.equal(invData.bonus?.amount, 20);
+    }
+
+    // El referente (playerId) tenía 20 de bienvenida + 60 de 3 referidos = 80
+    const referrerAfter3 = await testPrisma.user.findUnique({
+      where: { id: playerId },
+      select: { balance: true },
+    });
+    assert.equal(referrerAfter3?.balance, 80, 'Tras 3 compartidas el referente debe sumar exactamente +60 monedas (total 80)');
+
+    // El 4.º amigo puede seguir usando el enlace compartido, pero ya NO entrega monedas a ninguno
+    const refLookupAfter3Res = await fetch(
+      `${apiBase}/auth/referral/${encodeURIComponent(playerPublicId)}`,
+    );
+    const refLookupAfter3: any = await refLookupAfter3Res.json();
+    assert.equal(refLookupAfter3.valid, true);
+    assert.equal(refLookupAfter3.bonusAvailable, false);
+    assert.equal(refLookupAfter3.remainingRewardSlots, 0);
+
+    const invited4Res = await fetch(`${apiBase}/auth/register`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-Requested-With': 'bolita-web',
       },
       body: JSON.stringify({
-        displayName: 'Amigo Invitado',
-        email: invitedEmail,
+        displayName: 'Amigo Invitado 4 Sin Bono',
+        email: `invitado.ref.4.${suffix}@bolita.test`,
         password: playerPassword,
         referralCode: playerPublicId,
       }),
     });
-    assert.equal(invitedRes.status, 201);
-    const invitedData: any = await invitedRes.json();
-    createdUserIds.push(invitedData.user.id);
+    assert.equal(invited4Res.status, 201);
+    const invited4Data: any = await invited4Res.json();
+    createdUserIds.push(invited4Data.user.id);
+    assert.equal(invited4Data.user.balance, 0, 'A partir del 4.º compartido ya no se entregan monedas');
+    assert.equal(invited4Data.bonus, null);
 
-    // El invitado recibe exactamente 25 monedas (NO 50 ni 75)
-    assert.equal(invitedData.user.balance, 25, 'El usuario registrado por link compartido recibe 25 monedas y NO el bono de 50');
-    assert.equal(invitedData.bonus?.type, 'REFERRAL');
-    assert.equal(invitedData.bonus?.amount, 25);
-
-    // El referente (playerId) tenía 50 y ahora debe tener 75 (+25)
-    const referrerAfterInvite = await testPrisma.user.findUnique({
+    const referrerAfter4 = await testPrisma.user.findUnique({
       where: { id: playerId },
-      select: { balance: true, welcomeBonusGranted: true },
+      select: { balance: true },
     });
-    assert.equal(referrerAfterInvite?.balance, 75, 'Quien compartió el enlace debe recibir +25 monedas automáticamente');
+    assert.equal(referrerAfter4?.balance, 80, 'El referente no debe ganar más de 60 monedas por referidos tras el 4.º amigo');
 
     // Verificar que /auth/me del referente reporta sus referralStats correctamente
     const refLoginRes = await fetch(`${apiBase}/auth/login`, {
@@ -234,9 +274,15 @@ async function runTests() {
       headers: { Cookie: refCookie, 'X-Requested-With': 'bolita-web' },
     });
     const refMe: any = await refMeRes.json();
-    assert.equal(refMe.referralStats?.invitedCount, 1);
-    assert.equal(refMe.referralStats?.totalEarned, 25);
-    assert.equal(refMe.referralStats?.recentReferrals?.[0]?.publicId, invitedData.user.publicId);
+    assert.equal(refMe.referralStats?.invitedCount, 4);
+    assert.equal(refMe.referralStats?.rewardedCount, 3);
+    assert.equal(refMe.referralStats?.remainingRewardSlots, 0);
+    assert.equal(refMe.referralStats?.totalEarned, 60);
+    assert.equal(refMe.referralStats?.maxTotalReward, 60);
+    assert.equal(refMe.referralStats?.recentReferrals?.[0]?.publicId, invited4Data.user.publicId);
+    assert.equal(refMe.referralStats?.recentReferrals?.[0]?.rewardAmount, 0);
+    assert.equal(refMe.referralStats?.recentReferrals?.[1]?.publicId, lastInvitedPublicId);
+    assert.equal(refMe.referralStats?.recentReferrals?.[1]?.rewardAmount, 20);
 
     // Verificar tope estricto de 200 bonos de bienvenida:
     // Simular temporalmente 200 usuarios con welcomeBonusGranted = true y comprobar que el #201 recibe 0
@@ -274,7 +320,7 @@ async function runTests() {
         assert.equal(user201Res.status, 201);
         const user201Data: any = await user201Res.json();
         createdUserIds.push(user201Data.user.id);
-        assert.equal(user201Data.user.balance, 0, 'A partir del usuario #201 ya no se entrega bono de bienvenida de 50');
+        assert.equal(user201Data.user.balance, 0, 'A partir del usuario #201 ya no se entrega bono de bienvenida de 20');
         assert.equal(user201Data.bonus, null);
 
         // Restaurar banderas temporales inmediatamente
@@ -284,7 +330,7 @@ async function runTests() {
         });
       }
     }
-    console.log(' -> Bonos verificados: +50 oficial (tope 200 exacto) y +25/+25 por link compartido (sin bono de 50).');
+    console.log(' -> Bonos verificados: +20 oficial (tope 200) y +20/+20 por referido (tope 3 compartidas = 60 monedas, 4.º sin monedas).');
 
     // Reiniciar el saldo y movimientos de playerId a 0 para preservar exactas las aserciones de caja de Fase 2 (0 -> +500 -> 500)
     await testPrisma.movement.deleteMany({

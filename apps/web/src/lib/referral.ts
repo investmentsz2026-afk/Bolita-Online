@@ -80,7 +80,7 @@ export function buildReferralShareMessage(
   publicId: string,
   shareUrl: string,
 ): string {
-  return `🎰 ¡Hola! Te invito a jugar en Bolita Online. Soy ${displayName} (ID: ${publicId}). Entra e instala la app desde mi enlace y ambos recibiremos 25 monedas gratis automáticamente al crear tu cuenta:\n${shareUrl}`;
+  return `🎰 ¡Hola! Te invito a jugar en Bolita Online. Soy ${displayName} (ID: ${publicId}). Entra e instala la app desde mi enlace y ambos recibiremos 20 monedas gratis al crear tu cuenta:\n${shareUrl}`;
 }
 
 export interface BeforeInstallPromptEvent extends Event {

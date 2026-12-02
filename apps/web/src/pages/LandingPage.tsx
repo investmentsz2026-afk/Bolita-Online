@@ -50,6 +50,7 @@ export const LandingPage: React.FC = () => {
     publicId: string;
     displayName: string;
     bonusAmount: number;
+    bonusAvailable: boolean;
   } | null>(null);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -83,7 +84,8 @@ export const LandingPage: React.FC = () => {
             setReferrerInfo({
               publicId: res.referrer.publicId,
               displayName: res.referrer.displayName,
-              bonusAmount: res.bonusAmount || 25,
+              bonusAmount: res.bonusAmount || 20,
+              bonusAvailable: res.bonusAvailable !== false,
             });
           } else {
             clearStoredReferralCode();
@@ -121,7 +123,7 @@ export const LandingPage: React.FC = () => {
         const choice = await installPrompt.userChoice;
         if (choice.outcome === 'accepted') {
           toast.success(
-            referrerInfo
+            referrerInfo && referrerInfo.bonusAvailable
               ? `¡App instalada! Al crear tu cuenta recibirás ${referrerInfo.bonusAmount} monedas por invitación de ${referrerInfo.displayName}.`
               : '¡Bolita Online instalada en tu celular!',
           );
@@ -251,11 +253,19 @@ export const LandingPage: React.FC = () => {
                       <span className="font-mono font-black text-[#FFC83D]">
                         {referrerInfo.publicId}
                       </span>{' '}
-                      te invitó. Instala la app o crea tu cuenta desde este enlace y{' '}
-                      <strong className="text-[#16E69A]">
-                        ambos recibirán {referrerInfo.bonusAmount} monedas gratis
-                      </strong>{' '}
-                      automáticamente.
+                      {referrerInfo.bonusAvailable ? (
+                        <>
+                          te invitó. Instala la app o crea tu cuenta desde este enlace y{' '}
+                          <strong className="text-[#16E69A]">
+                            ambos recibirán {referrerInfo.bonusAmount} monedas gratis
+                          </strong>{' '}
+                          automáticamente.
+                        </>
+                      ) : (
+                        <>
+                          te invitó a unirte a Bolita Online. Este enlace ya completó sus 3 bonos de invitación, pero puedes instalar la app y crear tu cuenta normalmente.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -334,7 +344,9 @@ export const LandingPage: React.FC = () => {
                       <UserPlus className="h-5 w-5" aria-hidden="true" />
                       <span>
                         {referrerInfo
-                          ? `Crear cuenta (+${referrerInfo.bonusAmount} monedas)`
+                          ? referrerInfo.bonusAvailable
+                            ? `Crear cuenta (+${referrerInfo.bonusAmount} monedas)`
+                            : 'Crear cuenta'
                           : welcomePromo?.isActive
                             ? `Crear cuenta (+${welcomePromo.welcomeBonusAmount} monedas)`
                             : 'Crear cuenta'}
